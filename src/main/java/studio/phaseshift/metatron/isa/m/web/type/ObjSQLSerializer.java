@@ -559,7 +559,7 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
                     } else {
                         stmt.setString(paramIndex, value.asUri().uriValue().toString());
                     }
-                } else if (value.isPoly()) {
+                } else if (value.isPolyStruct()) {
                     // Poly values (Lst, Rec, Inst, Code) — use canonical
                     // no-clip mtron format so they round-trip cleanly.
                     stmt.setString(paramIndex, MTRON.write(value));

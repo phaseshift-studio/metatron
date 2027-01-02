@@ -902,7 +902,7 @@ public final class QCollection {
                             // as a poly bound to its store answers an edit by writing it there (a graph's element,
                             // ElementRec.at). Entries below a head that stores no lst read as a rec, no lst to edit
                             final List<Obj> held = Space.Helper.detach(Machine.read(head)).stream()
-                                    .filter(member -> member.isPoly() && lst == member.isLst())
+                                    .filter(member -> member.isPolyStruct() && lst == member.isLst())
                                     .toList();
                             if (held.isEmpty()) {
                                 // a head that holds none has each part judged by the type its declaration registers

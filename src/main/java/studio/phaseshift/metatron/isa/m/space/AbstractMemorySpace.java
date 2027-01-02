@@ -133,7 +133,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
             fURI parent = nodePattern.retract(1);
             while (parent.segmentLength() > 0) {
                 final Obj parentValue = this.sjvm().get(parent);
-                if (parentValue != null && parentValue.isPoly()) {
+                if (parentValue != null && parentValue.isPolyStruct()) {
                     polyParents = Stream.of(new AbstractMap.SimpleEntry<>(parent, parentValue));
                     break;
                 }
@@ -145,7 +145,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
                     final boolean matches = kv.getKey().test(nodePattern);
                     final Stream<IdObj> entry = matches ? Stream.of(IdObj.of(kv.getKey(), kv.getValue())) : Stream.empty();
                     // Deleting a stored record removes all its slots, including predicate keys with no URI written form.
-                    if (!kv.getValue().isPoly() || (deleting && matches))
+                    if (!kv.getValue().isPolyStruct() || (deleting && matches))
                         return entry;
                     return Stream.concat(entry, Space.Helper.unrollPoly(kv.getKey(), kv.getValue().as(), nodePattern).stream());
                 }).iterator();

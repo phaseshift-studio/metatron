@@ -372,7 +372,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
     private static Obj atPath(final Poly<?, ?> args, final int argIdx, final List<Integer> path) {
         Obj node = argAt(args, argIdx);
         for (final int idx : path) {
-            if (!node.isPoly()) return noobj();
+            if (!node.isPolyStruct()) return noobj();
             node = argAt(node.as(), idx);
         }
         return node;
@@ -426,7 +426,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
     static DrillKind drillKind(final Obj obj) {
         if (obj.isObjCall())
             return DrillKind.CODE;
-        if (obj.isPoly()) {
+        if (obj.isPolyStruct()) {
             final Poly<?, ?> poly = obj.as();
             return poly.isEmpty() ? DrillKind.EMPTY_POLY : DrillKind.POLY;
         }
@@ -626,7 +626,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
             return;
         }
         final Obj node = atPath(args, current.selectedArg, current.argPath);
-        if (node.isPoly()) {
+        if (node.isPolyStruct()) {
             current.panelPopup = CardUtil.popup(node);   // a poly node: Enter shows it as a whole
         } else {
             drillIntoObj(current, node);
@@ -766,7 +766,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
      */
     private Poly<?, ?> getMetadataArgs(ExplainLevel level, int row) {
         Object meta = level.table.rowMetadata(row).get(3);
-        return meta instanceof Poly<?, ?> p ? p : null;
+        return meta instanceof PolyStruct<?, ?> p ? p : null;
     }
 
     /**
@@ -889,7 +889,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
         sb.append(leaf && sel == 0 ? ptr : open);
         for (int i = 0; i < tokens.size(); i++) {
             if (i > 0) sb.append(leaf && sel == i ? ptr : ",");
-            if (i == sel && !leaf && argAt(poly, i).isPoly()) {
+            if (i == sel && !leaf && argAt(poly, i).isPolyStruct()) {
                 sb.append(renderPoly(argAt(poly, i).as(), path.subList(1, path.size()), base, selector));
             } else {
                 sb.append(tokens.get(i));

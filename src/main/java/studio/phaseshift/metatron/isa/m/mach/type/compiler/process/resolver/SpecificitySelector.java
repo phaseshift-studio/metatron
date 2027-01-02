@@ -171,7 +171,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         }
         /////////////////////////////////////////////////////////////////////
         final fURI basePath = userInst.tid().basePath();
-        if (lhs.isPoly()) {
+        if (lhs.isPolyStruct()) {
             final Obj fetched = Resolver.Helper.getPolyAutoInst(lhs.asPoly(), uri(basePath));
             if (fetched.isObjInst())
                 return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(fetched.asInst()));

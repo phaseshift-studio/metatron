@@ -66,7 +66,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.immutableMap;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
+public interface Rec extends PolyStruct<Rec, Map<Obj, Obj>> {
 
     Rec EMPTY_REC = rec(immutableMap());
     // Rec with coefficient {0}: noobj typed as a Rec, for a method that answers a Rec or nothing.
@@ -160,7 +160,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.match(judged, r.jvm().get0(), r.jvm().get1()).holds())
                     && Helper.runs(judged, rhs.asRec());
         } else {
-            return Poly.super.test(rhs);
+            return PolyStruct.super.test(rhs);
         }
     }
 
@@ -177,7 +177,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             map.compute(null != hop ? uri(hop.first()) : uri(k.path().getFirst()), (k1, v) ->
                     null == rest ?
                             (value.isNoObj() ? null : (operation != REPLACE_VALUE && null != v && v.isObjs() ? v.append(value) : value)) :
-                            (null != v && v.isPoly()
+                            (null != v && v.isPolyStruct()
                                     ? v.<Poly<?, ?>>as().at(rest.toUri(), value, operation)
                                     : rec().at(rest.toUri(), value, operation)));
             final Poly<?, ?> applied1 = operation.apply(this, map);
@@ -285,17 +285,17 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
     @Override
     default Rec vid(final fURI vid) {
-        return (Rec) Poly.super.vid(vid);
+        return (Rec) PolyStruct.super.vid(vid);
     }
 
     @Override
     default Rec tid(final fURI tid) {
-        return (Rec) Poly.super.tid(tid);
+        return (Rec) PolyStruct.super.tid(tid);
     }
 
     @Override
     default Rec selfVID(final fURI vid) {
-        return (Rec) Poly.super.selfVID(vid);
+        return (Rec) PolyStruct.super.selfVID(vid);
     }
 
     @Override
@@ -805,7 +805,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         public static Rec power(final Rec rec, final cInt span) {
             rec.p(cInt.ONE()).asRec().elements().map(Rel::firstDirect)
-                    .filter(key -> (key.isObjCall() && !isIdentity(key)) || key.isPoly()
+                    .filter(key -> (key.isObjCall() && !isIdentity(key)) || key.isPolyStruct()
                             || (key.isType() && (key.asType().hasPredicate() || !key.asType().isBaseType())))
                     .findFirst()
                     .ifPresent(key -> {
@@ -918,7 +918,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * A bare authority such as {@code //6} names one vertex. It has no path to traverse.
          */
         private static Obj letter(final Obj obj) {
-            if (obj.isObjCall() || obj.isType() || obj.isPoly())
+            if (obj.isObjCall() || obj.isType() || obj.isPolyStruct())
                 throw MTronException.of("a traversal through code, a type or a poly has no converse a rec can list: %s", obj);
             if (obj.isUri() && !isAbsolutePath(obj)) {
                 final fURI path = obj.uriValue();
@@ -1264,7 +1264,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                             // runs through no //local and reads nothing below //local/local
                             if (kF.hasLocation())
                                 return;
-                            if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
+                            if (kF.segmentLength() < length && (v.isPolyStruct() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
                                 // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
                                 final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
                                 reads().addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
@@ -1304,7 +1304,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 } else {
                     final fURI nextKey = isBranch ? keyF.pretract(1).asBranch() : keyF.pretract(1);
                     // the raw toggle runs the whole path: atDirect stays raw past the first hop, as on a flat key
-                    return (OBJ) objs(IteratorUtil.stream(result.iterator()).filter(Obj::isPoly).map(o -> o.<Poly<?, ?>>as())
+                    return (OBJ) objs(IteratorUtil.stream(result.iterator()).filter(Obj::isPolyStruct).map(o -> o.<Poly<?, ?>>as())
                                               .map(r -> Poly.Helper.readBelow(doAuto ? arec : null, r,
                                                                               child -> doAuto ? child.at(uri(nextKey)) : child.atDirect(uri(nextKey)))));
                 }

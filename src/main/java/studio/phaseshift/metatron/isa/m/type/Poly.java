@@ -354,7 +354,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final Obj selectKey = jnt(i);
                 final Obj rhsValue = rhs.at(selectKey);
                 final Obj lhsValue = lhs.at(selectKey).selfVID(null);
-                final Obj newValue = (lhsValue.isPoly() && rhsValue.isPoly() ? polyRecursion.apply(lhsValue.as(), rhsValue.as()) : rhsValue.apply(lhsValue)).selfVID(null);
+                final Obj newValue = (lhsValue.isPolyStruct() && rhsValue.isPolyStruct() ? polyRecursion.apply(lhsValue.as(), rhsValue.as()) : rhsValue.apply(lhsValue)).selfVID(null);
                 if (verify && newValue.isNothing())
                     throw ProjectionFailureException.instance();
                 if (!newValue.isNone())
@@ -369,7 +369,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * so {@code (1=>(2=>3)).select((mult(4)=>(_=>plus(10))))} lost its domain to {@code 2=>13}.
          */
         public static Tuple.Pair<Obj, Obj> selectRelRecursionRaw(final Rel lhs, final Rel rhs, final BiFunction<Poly<?, ?>, Poly<?, ?>, Obj> polyRecursion, final BinaryOperator<Obj> leaf) {
-            final BinaryOperator<Obj> end = (value, pattern) -> value.isPoly() && pattern.isPoly() ?
+            final BinaryOperator<Obj> end = (value, pattern) -> value.isPolyStruct() && pattern.isPolyStruct() ?
                     polyRecursion.apply(value.as(), pattern.as()) : leaf.apply(value, pattern);
             return Tuple.Pair.with(end.apply(lhs.first(), rhs.jvm().get0()), end.apply(lhs.second(), rhs.jvm().get1()));
         }
@@ -400,7 +400,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             IteratorUtil.indexedStream(lhs.jvm().iterator()).forEach(pair -> {
                 final Obj newElement = rhs.jvm().entrySet().stream()
                         .filter(kv -> jnt(pair.get0()).test(kv.getKey()))
-                        .map(kv -> (pair.get1().isPoly() && kv.getValue().isPoly()) ?
+                        .map(kv -> (pair.get1().isPolyStruct() && kv.getValue().isPolyStruct()) ?
                                 Poly.Helper.selectPolyRecursion(pair.get1().asPoly(), kv.getValue().asPoly(), verify) :
                                 kv.getValue().apply(pair.get1())).findFirst().orElse(noobj());
                 if (verify && newElement.isNoObj())
@@ -423,7 +423,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                         if (!lhsValue.isNoObj()) {
                             found.set(true);
                             final Obj rhsValue = rValue.autoResolve(rhs);
-                            final Obj selectValue = (lhsValue.isPoly() && rhsValue.isPoly() ?
+                            final Obj selectValue = (lhsValue.isPolyStruct() && rhsValue.isPolyStruct() ?
                                     polyRecursion.apply(lhsValue.as(), rhsValue.as()) :
                                     verify ? (lhsValue.test(rhsValue) ? lhsValue : noobj()) :
                                             rhsValue.apply(lhsValue)).selfVID(null);
@@ -473,14 +473,14 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
         public static Obj updateRecursion(final Obj lhs, final Obj rhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
             final Obj result;
-            if (lhs.isObjs() && rhs.isPoly())
+            if (lhs.isObjs() && rhs.isPolyStruct())
                 result = objs(lhs.asObjs().elements()
                         .map(e -> {
                             final Obj updated = updateRecursion(e, rhs, operation);
                             return updated.isFail() ? updated : updated.vid(e.vid());
                         })
                         .filter(e -> !e.isNoObj()));
-            else if (lhs.isPoly() && (rhs.isPoly() || rhs.isObjCall()))
+            else if (lhs.isPolyStruct() && (rhs.isPolyStruct() || rhs.isObjCall()))
                 result = updatePolyRecursion(lhs.as(), rhs, operation);
             else
                 result = rhs.apply(lhs);
@@ -581,7 +581,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final fURI.Step step = key.isUri() && !key.uriValue().hasPattern() && !key.uriValue().isBranch()
                         ? firstStep(key.uriValue()) : null;
                 if (null != step && key.c().isOne() && !lhs.jvm().containsKey(key)
-                        && Rec.Helper.atToggle(lhs, uri(step.first()), false).isPoly())
+                        && Rec.Helper.atToggle(lhs, uri(step.first()), false).isPolyStruct())
                     paths.put(key, step);
                 else
                     rules.put(key, rule);
@@ -677,7 +677,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             IteratorUtil.indexedStream(lhs.jvm().iterator()).forEach(pair -> {
                 final Obj newElement = rhs.jvm().entrySet().stream()
                         .filter(kv -> jnt(pair.get0()).test(kv.getKey()))
-                        .map(kv -> (pair.get1().isPoly() && kv.getValue().isPoly()) ?
+                        .map(kv -> (pair.get1().isPolyStruct() && kv.getValue().isPolyStruct()) ?
                                 Poly.Helper.updatePolyRecursion(pair.get1().asPoly(), kv.getValue().asPoly(), operation) :
                                 kv.getValue().apply(pair.get1())).findFirst().orElse(pair.get1());
                 if (!newElement.isNone())
@@ -1130,7 +1130,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          */
         public static List<Obj> readsBelow(final Obj value, final Poly<?, ?> holder, final Function<Poly<?, ?>, Obj> read) {
             return normal(value).stream()
-                    .filter(Obj::isPoly)
+                    .filter(Obj::isPolyStruct)
                     .map(poly -> readBelow(holder, poly.as(), read))
                     .toList();
         }

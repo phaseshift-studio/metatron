@@ -248,7 +248,7 @@ public class BranchInst extends MInst {
     private static Stream<Inst> insts(final Obj obj) {
         return obj.isNoObj() ? Stream.empty()
                 : obj.isCall() ? obj.asCall().insts().stream().flatMap(inst -> Stream.concat(Stream.of(inst), insts(inst.args())))
-                : obj.isPoly() ? obj.<Obj>elements().flatMap(BranchInst::insts)
+                : obj.isPolyStruct() ? obj.<Obj>elements().flatMap(BranchInst::insts)
                 : Stream.empty();
     }
 

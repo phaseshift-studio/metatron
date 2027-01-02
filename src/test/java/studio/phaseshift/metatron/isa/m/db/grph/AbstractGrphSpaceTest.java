@@ -2149,7 +2149,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     public static Obj idem(final grphSpace space, final Obj obj) {
         final Object stored = ObjTP3Serializer.tp3Value(obj);
         final String key = "idem_" + stored.getClass().getSimpleName();
-        final Vertex vertex = space.sjvm().addV("idem").property((obj.isPoly() ? "mtron:" : "") + key, stored).next();
+        final Vertex vertex = space.sjvm().addV("idem").property((obj.isPolyStruct() ? "mtron:" : "") + key, stored).next();
         try {
             final Obj back = space.element(space.sjvm().V(vertex.id()).next()).asRec().at(uri(key));
             assertEquals(obj, back, () -> "%s is stored as %s, which reads back as %s".formatted(obj, stored, back));

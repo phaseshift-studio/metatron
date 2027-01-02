@@ -539,7 +539,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             results.add(IdObj.lazy(docVID, () -> processDocument(doc)));
                         else {
                             final Obj docObj = processDocument(doc);
-                            if (docObj.isPoly())
+                            if (docObj.isPolyStruct())
                                 results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
                         }
                         return results.iterator();
@@ -554,7 +554,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             results.add(IdObj.lazy(docVID, () -> processDocument(x)));
                         else {
                             final Obj docObj = processDocument(x);
-                            if (docObj.isPoly())
+                            if (docObj.isPolyStruct())
                                 results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
                         }
                         return results.stream();
@@ -573,7 +573,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                                     results.add(IdObj.lazy(docVID, () -> processDocument(pair.getValue1())));
                                 else {
                                     final Obj docObj = processDocument(pair.getValue1());
-                                    if (docObj.isPoly())
+                                    if (docObj.isPolyStruct())
                                         results.addAll(Space.Helper.unrollPoly(docVID, docObj.as(), nodePattern));
                                 }
                                 return results.stream();
@@ -624,7 +624,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                         final IdObj idObj = IdObj.lazy(docVID, () -> processDocument(doc));
                         allResults.add(idObj);
                         // a document is opened to unroll its fields only for a pattern that reaches below it
-                        if (pattern.hasPattern() && Space.Helper.reachesBelow(docVID, pattern.asNode()) && idObj.obj().isPoly()) {
+                        if (pattern.hasPattern() && Space.Helper.reachesBelow(docVID, pattern.asNode()) && idObj.obj().isPolyStruct()) {
                             allResults.addAll(Space.Helper.unrollPoly(
                                     idObj.furi(), idObj.obj().as(), pattern.asNode()));
                         }
@@ -926,7 +926,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                 final List<IdObj> out = new ArrayList<>();
                 if (vid.test(nodePattern))
                     out.add(IdObj.of(vid, val));
-                else if (val.isPoly())
+                else if (val.isPolyStruct())
                     out.addAll(Space.Helper.unrollPoly(vid, val.as(), nodePattern));
                 return out.stream();
             }).iterator();

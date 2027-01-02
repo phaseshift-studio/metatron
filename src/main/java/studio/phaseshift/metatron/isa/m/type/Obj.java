@@ -562,6 +562,14 @@ public interface Obj
         return this instanceof Poly;
     }
 
+    default boolean isPolyStruct() {
+        return this instanceof PolyStruct;
+    }
+
+    default boolean isPolyProcess() {
+        return this instanceof PolyProcess;
+    }
+
     default boolean isType() {
         return this instanceof Type;
     }
@@ -1226,7 +1234,7 @@ public interface Obj
                 // against the label rejects it for a reason no diff can show, so a label's verdict is
                 // "unverifiable", never "mismatch" -- the leniency the nominal fallthrough already gives these.
                 if (null != objType && !objType.isEphemeral() && (null == boundTID || !obj.test(objType))) {
-                    if (obj.isPoly()) {
+                    if (obj.isPolyStruct()) {
                         // THE VERDICT EXECUTES, THE DIFF COMPARES. the test path runs the type's predicate call
                         // through the processor (Type.apply -> obj.test(predicate().apply(obj))), while the
                         // recursion diff below only matches structures -- so when predicate EXECUTION is what failed
@@ -2036,7 +2044,7 @@ public interface Obj
                                                        .body((lhs, inst) -> {
                                                            final fURI target = inst.arg(0).uriValue();
                                                            final Obj resolved;
-                                                           if (lhs.isPoly() && target.segments(0, "").equals(".."))
+                                                           if (lhs.isPolyStruct() && target.segments(0, "").equals(".."))
                                                                resolved = Poly.Helper.readRelative(lhs.as(), target);
                                                            else resolved = Machine.read(target).autoResolve(lhs);
                                                            // A TYPE IS ITS NAME, so it comes back as itself, as from() hands back a type: a
@@ -2285,7 +2293,7 @@ public interface Obj
                                                        .example("@a >>= [b=>+[c=>4]]     [-- [b=>[c=>{5,4}]]@a --]")
                                                        .example("@a >>= [b=>[c=>sum()]]  [-- [b=>[c=>9]]@a     --]")
                                                        .example("@a >>= [d=>7]           [-- [b=>[c=>9],d=>7]@a --]").body((lhs, inst) -> {
-                                                           if (lhs.hasVID() && !inst.arg(0).isPoly() && !inst.arg(0).isCall())
+                                                           if (lhs.hasVID() && !inst.arg(0).isPolyStruct() && !inst.arg(0).isCall())
                                                                return Machine.write(lhs.vid(), inst.arg(0));
                                                            final Obj detached = lhs.clone().selfVID(null);
                                                            final Obj result = Poly.Helper.updateRecursion(detached, inst.arg(0), IMMUTABLE);

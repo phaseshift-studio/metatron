@@ -457,7 +457,7 @@ public final class MTest {
                     || (null != constructor && constructor.containsJavaFunction());
         }
         if (value.isObjCall()) return value.asCall().containsJavaFunction();
-        return value.isPoly() && value.asPoly().elements().anyMatch(MTest::containsNativeBody);
+        return value.isPolyStruct() && value.asPoly().elements().anyMatch(MTest::containsNativeBody);
     }
 
     public static String summary(final List<Rec> reports) {

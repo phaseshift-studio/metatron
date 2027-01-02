@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Pair;
 
-public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
+public interface Rel extends PolyStruct<Rel, Tuple.Pair<Obj, Obj>> {
 
     // Rel with coefficient {0}: noobj typed as a Rel, for a method that answers a Rel or nothing.
     Rel REL_NOOBJ = rel(Pair.with(noobj(), noobj()), REL_TID.zero(), null);
@@ -182,7 +182,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
     /*@Override
     default Obj tid(final fURI tid) {
-       return tid.isZero() ? this.zero() : Poly.super.tid(tid);
+       return tid.isZero() ? this.zero() : PolyStruct.super.tid(tid);
     }*/
 
     /*default Type dom() {
@@ -476,7 +476,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
          */
         private static Obj ends(final Obj left, final Obj right) {
             return objs(left.stream().flatMap(u -> right.stream().map(v -> {
-                if (u.isPoly() && v.isPoly())
+                if (u.isPolyStruct() && v.isPolyStruct())
                     return Poly.Helper.filterPolyRecursion(u.asPoly(), v.asPoly());
                 final Obj letter = Lst.Helper.letter(u.p(cInt.ONE()), v.p(cInt.ONE()));
                 return letter.isNoObj() ? letter : letter.p(u.tid().p().mult(v.tid().p()));
@@ -714,7 +714,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 // empty path on a traversal deeper than the key, where getFirst() threw: the selector's atDirect probe of a
                 // split's lhs met that on a=>b=>c=>d=>e
                 final fURI nextKey = key.uriValue().isBranch() ? key.uriValue().pretract(1).asBranch() : key.uriValue().pretract(1);
-                if (!stepped || !arel.jvm().get1().isPoly())
+                if (!stepped || !arel.jvm().get1().isPolyStruct())
                     return (OBJ) noobj();
                 final Poly below = arel.jvm().get1().as();
                 return (OBJ) Poly.Helper.readBelow(doAuto ? arel : null, below,
@@ -730,7 +730,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Obj firstMatch = lhs.asRel().at(arg);
             if (!firstMatch.isNoObj())
                 return firstMatch;
-            if (lhs.asRel().second().isPoly()) {
+            if (lhs.asRel().second().isPolyStruct()) {
                 return lhs.asRel().second().asPoly().at(arg);
             }
             return noobj();

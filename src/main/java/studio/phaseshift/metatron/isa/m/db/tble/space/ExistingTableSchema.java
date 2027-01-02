@@ -641,7 +641,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 final Rec current = readCurrentRow(conn, metadata, pkColumn, rowId);
                 if (current == null) return 0;
                 final Obj colValue = current.at(dp.field()).selfVID(null);
-                final Obj updated = colValue.isPoly()
+                final Obj updated = colValue.isPolyStruct()
                         ? colValue.<Poly<?, ?>>as().at(dp.extension(), obj, MUTABLE)
                         : obj;
                 return writeField(conn, metadata, rowId, dp.field(), updated);
@@ -906,7 +906,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             return !CommonUtil.isInt(value.asInst().arg(0).uriValue().name());
         if (value.isUri() && "datetime".equals(value.tid().name()))
             return false;
-        return value.isUri() || value.isPoly();
+        return value.isUri() || value.isPolyStruct();
     }
 
     /**
@@ -998,7 +998,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
         try (final PreparedStatement stmt = conn.prepareStatement(sql)) {
             validateColumnWrite(value, column, metadata.tableName);
-            final int sqlType = (!value.isPoly() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
+            final int sqlType = (!value.isPolyStruct() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
                     ? sqlTypeForMono(value) : column.sqlType;
             writeParameter(stmt, 1, value, sqlType);
 
@@ -1145,7 +1145,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 final Obj value = pair.get0();
                 final ColumnMetadata column = pair.get1();
                 validateColumnWrite(value, column, metadata.tableName);
-                final int sqlType = value.isPoly() ? Types.VARCHAR : column.sqlType;
+                final int sqlType = value.isPolyStruct() ? Types.VARCHAR : column.sqlType;
                 writeParameter(stmt, i + 1, value, sqlType);
             }
 
@@ -1292,7 +1292,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 final Obj value = pair.get0();
                 final ColumnMetadata column = pair.get1();
                 validateColumnWrite(value, column, metadata.tableName);
-                final int sqlType = (!value.isPoly() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
+                final int sqlType = (!value.isPolyStruct() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
                         ? sqlTypeForMono(value) : column.sqlType;
                 writeParameter(stmt, i + 1, value, sqlType);
             }
@@ -1384,7 +1384,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 final Obj value = pair.get0();
                 final ColumnMetadata column = pair.get1();
                 validateColumnWrite(value, column, metadata.tableName);
-                final int sqlType = (!value.isPoly() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
+                final int sqlType = (!value.isPolyStruct() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
                         ? sqlTypeForMono(value) : column.sqlType;
                 writeParameter(stmt, i + 1, value, sqlType);
             }
@@ -1502,7 +1502,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                                 // address below it: next/ganymede read the whole referent
                                 if (null == dp.extension() || pattern.hasPattern())
                                     results.add(Space.IdObj.of(rowFuri, cell));
-                                else if (cell.isPoly())
+                                else if (cell.isPolyStruct())
                                     results.add(Space.IdObj.of(rowFuri, cell.<Poly<?, ?>>as().at(dp.extension())));
                             }
                         } catch (final SQLException e) {

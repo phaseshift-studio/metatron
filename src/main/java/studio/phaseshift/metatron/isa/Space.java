@@ -882,7 +882,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             if (key.matches(pattern))
                                 results.add(IdObj.of(key, r.jvm().get1()));
                             // A key is data below the holder, even when its written form is itself a schemed uri.
-                            else if (r.jvm().get1().isPoly() && reachesBelow(key, pattern))
+                            else if (r.jvm().get1().isPolyStruct() && reachesBelow(key, pattern))
                                 results.addAll(unrollPoly(key, r.jvm().get1().as(), pattern));
                         });
             }
@@ -1676,9 +1676,9 @@ public interface Space extends Addressable, Rec, Closeable {
             // not a container whose keys are children
             final Set<Obj> listed = children.values().stream().flatMap(List::stream).collect(Collectors.toSet());
             // a bulked poly lists its children in the merge's normal form, its multiplicity spread into them
-            held(address, directReader, true).stream().filter(Obj::isPoly).filter(poly -> !listed.contains(poly))
+            held(address, directReader, true).stream().filter(Obj::isPolyStruct).filter(poly -> !listed.contains(poly))
                     .map(Poly.Helper::normal)
-                    .filter(Obj::isPoly)
+                    .filter(Obj::isPolyStruct)
                     .forEach(poly -> poly.<Poly<?, ?>>as().indexedStream()
                             .filter(slot -> null != slot.jvm().get1())
                             .forEach(slot -> {
@@ -1734,7 +1734,7 @@ public interface Space extends Addressable, Rec, Closeable {
             // a value is traversed in the merge's normal form, a bag's recs fused and a bulked rec's copies spread, as a
             // read below it reads it, and each slot carries the coefficient its rel holds (a bulked lst's)
             final Obj value = Poly.Helper.normal(obj);
-            if (value.isPoly())
+            if (value.isPolyStruct())
                 value.<Poly<?, ?>>as().indexedStream()
                         .filter(slot -> null != slot.jvm().get1())
                         .forEach(slot -> leavesOf(at.extend(f(slot.jvm().get0().jvm().toString())),
@@ -1804,7 +1804,7 @@ public interface Space extends Addressable, Rec, Closeable {
             } else {
                 final Iterator<IdPoly> itty = Helper.locateBasePoly(space, vid.basePath().resolve()).iterator();
                 if (!itty.hasNext()) {
-                    if (vid.isNode() || !obj.isPoly()) {
+                    if (vid.isNode() || !obj.isPolyStruct()) {
                         return directWriter.apply(vid.resolve(), obj);
                     } else if (obj.isLst()) {
                         for (int i = 0; i < obj.lstValue().size(); i++) { // branch
@@ -1814,7 +1814,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 } else {
                     final List<IdPoly> bases = IteratorUtil.stream(itty).toList();
                     return bases.stream().map(base -> {
-                        if (vid.isNode() || !obj.isPoly()) {
+                        if (vid.isNode() || !obj.isPolyStruct()) {
                             final fURI rest = vid.removePrefix(base.furi());
                             if (bases.size() > 1 || base.poly().isRel()) {
                                 // A REL, OR A BAG, IS KEYED BY ITS MEMBERS' KEYS (Marko, 2026-12-02): an arrow by its tail,
@@ -1830,14 +1830,14 @@ public interface Space extends Addressable, Rec, Closeable {
                                 final List<Obj> members = storedAt(base.furi(), directReader).stream().toList();
                                 final List<Obj> named = members.stream().filter(m -> m.isRel()
                                         ? keyPath(m.asRel().jvm().get0()).segments().equals(List.of(rest.segments().getFirst()))
-                                        : m.isPoly() && m.<Poly<?, ?>>as().has(step)).toList();
-                                if (below && !named.isEmpty() && named.stream().allMatch(m -> m.isRel() && !m.asRel().secondDirect().isPoly()))
+                                        : m.isPolyStruct() && m.<Poly<?, ?>>as().has(step)).toList();
+                                if (below && !named.isEmpty() && named.stream().allMatch(m -> m.isRel() && !m.asRel().secondDirect().isPolyStruct()))
                                     return directWriter.apply(vid, obj);
                                 final var operation = replace ? Poly.REPLACE_VALUE : Poly.IMMUTABLE;
                                 final Stream<Obj> written = members.stream().flatMap(m -> !named.contains(m) ? Stream.of(m)
                                         : !m.isRel() ? Stream.of((Obj) m.<Poly<?, ?>>as().at(uri(rest), obj, operation))
                                         : !below ? Stream.empty()
-                                        : !m.asRel().secondDirect().isPoly() ? Stream.of(m)
+                                        : !m.asRel().secondDirect().isPolyStruct() ? Stream.of(m)
                                         : Stream.of((Obj) m.asRel().second(m.asRel().secondDirect().<Poly<?, ?>>as().at(uri(rest.pretract(1)), obj, operation))));
                                 final Stream<Obj> added = obj.isNoObj() || !(named.isEmpty() || (!below && named.stream().anyMatch(Obj::isRel)))
                                         ? Stream.empty()
@@ -1975,7 +1975,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 // name its entries in its own terms (a vector collection by document id), and writing back there misses
                 final fURI at = newFuri;
                 final List<IdPoly> polys = IteratorUtil.stream(directReader.apply(at))
-                        .flatMap(id -> id.obj().stream().filter(Obj::isPoly).map(poly -> IdPoly.of(at, poly.as())))
+                        .flatMap(id -> id.obj().stream().filter(Obj::isPolyStruct).map(poly -> IdPoly.of(at, poly.as())))
                         .toList();
                 if (!polys.isEmpty())
                     return polys.stream();

@@ -382,7 +382,7 @@ public class fsSpace extends AbstractSpace<FileSystem> implements PartQ.Source {
                     })
                     .flatMap(id -> Stream.concat(
                             id.furi().test(nodePattern) ? Stream.of(id) : Stream.empty(),
-                            unroll && id.obj().isPoly()
+                            unroll && id.obj().isPolyStruct()
                                     ? Space.Helper.unrollPoly(
                                             id.furi(), id.obj().as(), nodePattern.asRelative())
                                     .stream()
@@ -498,7 +498,7 @@ public class fsSpace extends AbstractSpace<FileSystem> implements PartQ.Source {
         final File parentFile = parent.toFile();
         // Parse parent file content
         final Obj parentObj = fileToObj(parentFile, vid.qMap());
-        if (parentObj.isNoObj() || !parentObj.isPoly()) return null;
+        if (parentObj.isNoObj() || !parentObj.isPolyStruct()) return null;
         // Compute the parent VID and the remaining relative path
         final fURI parentVid = Space.Helper.routeToSpace(f(parent.toString()), this.routes());
         final String relative = vid.toString().substring(parentVid.toString().length());
@@ -563,7 +563,7 @@ public class fsSpace extends AbstractSpace<FileSystem> implements PartQ.Source {
                         // containers written to a space are laid out in uri space): a rec reads back as itself, a lst
                         // as a rec of its indices. A key with a wildcard is a segment of the data, and a path holding
                         // it would be written as a pattern -- every file it matches -- so such a container is refused
-                        if (obj.isPoly()) {
+                        if (obj.isPolyStruct()) {
                             final List<Tuple.Pair<fURI, Obj>> slots = obj.<Poly<?, ?>>as()
                                     .indexedStream()
                                     .filter(slot -> null != slot.jvm().get1())

@@ -317,7 +317,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         final List<String> segments = path.segments();
         Obj above = head;
         for (int i = 1; null != above && !above.isNoObj(); i++) {
-            if (!above.isPoly())
+            if (!above.isPolyStruct())
                 return true;
             if (i >= segments.size() - 1 || fURI.isPattern(segments.get(i)))
                 return false;

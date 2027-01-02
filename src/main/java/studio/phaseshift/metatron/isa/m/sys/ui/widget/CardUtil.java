@@ -206,7 +206,7 @@ public final class CardUtil {
             return card(obj);
         }
         // Poly values (Rec/Lst) → interactive Selector
-        if (obj.isPoly()) {
+        if (obj.isPolyStruct()) {
             return selectorFor(valueTable(obj.as()));
         }
         // Datetime → special card with human-readable format
@@ -265,7 +265,7 @@ public final class CardUtil {
      */
     public static TableWidget predicateTable(final Type type) {
         final Obj predObj = type.isPredicateObj();
-        if (predObj == null || !predObj.isPoly()) return null;
+        if (predObj == null || !predObj.isPolyStruct()) return null;
         return buildTable(predObj.as(), "type");
     }
 

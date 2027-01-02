@@ -80,7 +80,7 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
                 if (row.isFail()) throw MTronException.of("reading %s: %s", selection, row);
                 final fURI key = head.extend(row.asRel().firstDirect().uriValue());
                 final Obj value = row.asRel().secondDirect();
-                if (selection.hasPattern("#") && value.isPoly()) {
+                if (selection.hasPattern("#") && value.isPolyStruct()) {
                     Space.Helper.readHeld(selection.asBranch(), key, value).stream().forEach(leaf ->
                             found.merge(head.extend(leaf.asRel().firstDirect().uriValue()), Obj.Helper.deepClone(leaf.asRel().secondDirect()), MObjs::objs));
                 } else found.merge(key, Obj.Helper.deepClone(value), MObjs::objs);
@@ -106,7 +106,7 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
     public Obj read(final fURI address) {
         if (!this.directLookup) return super.read(address);
         final Obj hit = this.entries.get(address);
-        if (hit != null) return Space.Helper.anchorPlain(hit.isPoly() ? Obj.Helper.deepClone(hit) : hit, address);
+        if (hit != null) return Space.Helper.anchorPlain(hit.isPolyStruct() ? Obj.Helper.deepClone(hit) : hit, address);
         this.check(address);
         return noobj();
     }
@@ -160,7 +160,7 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
             final Map<fURI, Obj> next = new LinkedHashMap<>(this.entries);
             // A scalar replacement affects just its own slot unless it lies inside a captured poly.
             final boolean nested = next.keySet().stream().anyMatch(key -> !key.equals(address) && address.hasPrefix(key));
-            final Map<fURI, Obj> current = obj.isPoly() || nested || address.hasQ()
+            final Map<fURI, Obj> current = obj.isPolyStruct() || nested || address.hasQ()
                     ? this.capture(this.pattern) : this.capture(address);
             next.keySet().removeIf(key -> key.hasPrefix(address) || address.hasPrefix(key));
             current.forEach((key, value) -> {

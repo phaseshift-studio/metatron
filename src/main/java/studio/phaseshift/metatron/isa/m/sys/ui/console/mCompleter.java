@@ -84,7 +84,7 @@ public class mCompleter implements Completer {
                             null,
                             "/",
                             null,
-                            !r.second().isPoly())).toList();
+                            !r.second().isPolyStruct())).toList();
         } else if (obj.isRel()) {
             return obj.<Rel>as().stream()
                     .map(Obj::<Rel>as)
@@ -96,7 +96,7 @@ public class mCompleter implements Completer {
                             null,
                             "/",
                             null,
-                            !r.second().isPoly())).toList();
+                            !r.second().isPolyStruct())).toList();
         } else {
             return List.of();
         }

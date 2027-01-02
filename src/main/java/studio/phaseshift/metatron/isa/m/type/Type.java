@@ -1452,7 +1452,7 @@ public interface Type extends Obj {
 
         public static Poly<?, ?> polyTypePredicateObj(final Type type) {
             if (type.hasPredicate() && type.predicate().insts().size() == 1 && type.predicate().insts().getFirst().tid().basePath().equals(ISA_INST_TID))
-                return type.predicate().insts().getFirst().arg(0).isPoly() ? type.predicate().insts().getFirst().arg(0).as() : null;
+                return type.predicate().insts().getFirst().arg(0).isPolyStruct() ? type.predicate().insts().getFirst().arg(0).as() : null;
             return null;
         }
 

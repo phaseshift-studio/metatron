@@ -53,7 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public interface Lst extends Poly<Lst, List<Obj>> {
+public interface Lst extends PolyStruct<Lst, List<Obj>> {
 
     // Lst with coefficient {0}: noobj typed as a Lst, for a method that answers a Lst or nothing.
     // a poly's payload is read unguarded (count(), isEmpty()), so it is empty and immutable rather than null
@@ -171,7 +171,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 // the slot is read as a read finds it (a negative index counts from the end, past the end is noobj),
                 // so a write below a slot that holds no poly is refused by name, never by an IndexOutOfBounds
                 final Obj v = this.atDirect(k);
-                if (v.isPoly()) {
+                if (v.isPolyStruct()) {
                     return this.at(k, v.<Poly<?, ?>>as().at(uri(key.<Uri>as().uriValue().pretract(1)), value, operation), operation).as();
                 } else {
                     throw MTronException.of("unknown key value for lst: %s => %s", key, value);
@@ -193,7 +193,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
     @Override
     default Lst c(final Function<cInt, cInt> f) {
-        return (Lst) Poly.super.c(f);
+        return (Lst) PolyStruct.super.c(f);
     }
 
     /**
@@ -271,7 +271,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
     default boolean test(final Obj rhs) {
         if (this == rhs)
             return true;
-        return rhs.isLst() ? Lst.Helper.testIndices(this, rhs.asLst()) : Poly.super.test(rhs);
+        return rhs.isLst() ? Lst.Helper.testIndices(this, rhs.asLst()) : PolyStruct.super.test(rhs);
     }
 
     public static final class Helper {
@@ -294,7 +294,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          */
         public static List<Obj> laid(final List<Obj> entries) {
             // an arrow's span is its type's power, no layout (Marko, 2026-12-09): {-1}created::(lop=>marko) is one slot
-            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType()) && !entry.isRel() &&
+            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPolyStruct() || entry.isType()) && !entry.isRel() &&
                     !entry.tid().s().isOne() && entry.tid().s().isExact() && null != entry.tid().s().min();
             return entries.stream().noneMatch(lays) ? entries : entries.stream()
                     // each index of a laid run is the entry without its span (TypeHelper.span: a base type's vid loses
@@ -942,7 +942,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                     // final stored value is resolved/unresolved by the toggle).
                     final fURI next = key.uriValue().pretract(1);
                     final Uri nextKey = uri(isBranch ? next.asBranch() : next);
-                    return (OBJ) objs(result.filter(Obj::isPoly).map(x -> (Poly<?, ?>) x.c(c -> c.mult(cKey)))
+                    return (OBJ) objs(result.filter(Obj::isPolyStruct).map(x -> (Poly<?, ?>) x.c(c -> c.mult(cKey)))
                             .map(r -> Poly.Helper.readBelow(doAuto ? alst : null, r,
                                     child -> doAuto ? child.at(nextKey) : child.atDirect(nextKey))));
                 }

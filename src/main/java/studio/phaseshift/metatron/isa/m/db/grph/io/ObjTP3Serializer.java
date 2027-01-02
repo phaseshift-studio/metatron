@@ -84,7 +84,7 @@ public class ObjTP3Serializer extends AbstractObjSerializer<Element> {
             return null;
         // Base mono types stay native so g.V().has(...) predicates match; refined
         // (e.g. nat::T) and poly values are mtron-serialized so their type round-trips.
-        if (!obj.isPoly() && BASE_TYPES.contains(obj.tid())) {
+        if (!obj.isPolyStruct() && BASE_TYPES.contains(obj.tid())) {
             return switch (obj) {
                 case Int i -> i.jvm();
                 case Real r -> r.jvm();

@@ -339,7 +339,7 @@ public interface FiberedRec extends Rec {
 
         private static Obj moved(final Obj holder, final Paths paths, final UnaryOperator<Rec> move) {
             return objs(holder.stream().map(member -> {
-                if (!member.isPoly())
+                if (!member.isPolyStruct())
                     return member;
                 // a rec is stepped into and rebuilt at its own level, a lst at its index
                 Poly<?, ?> poly = paths.place && member.isRec() ? move.apply(member.asRec()) : member.<Poly<?, ?>>as();

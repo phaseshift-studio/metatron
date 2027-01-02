@@ -66,7 +66,7 @@ public class miotSpace extends mqttSpace {
             LOG.debug("reading %s", pattern);
             return IteratorUtil.stream(super.directReader().apply(pattern)).map(idobj -> {
                 final Obj result = idobj.obj();
-                if (result.isPoly()) {
+                if (result.isPolyStruct()) {
                     if (!vid.hasPattern() && vid.test(this.pattern().retractPattern().extend("+"))) {
                         Rec soc = result.asRec().tid(MIOT_DEVICE_TID).selfVID(vid).asRec();
                         if (soc.has("gpio"))

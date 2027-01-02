@@ -804,7 +804,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                         // that reaches below it
                         if (!pattern.hasPattern() || kv.furi().test(aligned.asNode()))
                             all.add(new IdObj(rawUri, kv.value()));
-                        if (pattern.hasPattern() && Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPoly())
+                        if (pattern.hasPattern() && Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPolyStruct())
                             all.addAll(Space.Helper.unrollPoly(
                                     external, kv.obj().as(), pattern.asNode()));
                     });
@@ -838,7 +838,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                 // for a pattern that reaches below it (Space.IdObj#lazy).
                 if (external.test(pattern.asNode()))
                     all.add(new IdObj(external, kv.value()));
-                if (Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPoly())
+                if (Space.Helper.reachesBelow(external, pattern.asNode()) && kv.obj().isPolyStruct())
                     all.addAll(Space.Helper.unrollPoly(
                             external, kv.obj().as(), pattern.asNode()));
             } else {

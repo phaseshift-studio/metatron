@@ -605,7 +605,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          for (final String segment : segments) {
              if ("+".equals(segment)) continue;
              if ("#".equals(segment)) break;
-             stream = stream.flatMap(reached -> reached.isPoly() ? reached.<Poly<?, ?>>as().at(uri(segment)).stream() : Stream.empty());
+             stream = stream.flatMap(reached -> reached.isPolyStruct() ? reached.<Poly<?, ?>>as().at(uri(segment)).stream() : Stream.empty());
          }
          return stream;
      }
@@ -1377,7 +1377,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  final List<IdObj> out = new ArrayList<>();
                  if (vid.test(nodePattern))
                      out.add(IdObj.of(vid, val));
-                 else if (val.isPoly())
+                 else if (val.isPolyStruct())
                      out.addAll(Space.Helper.unrollPoly(vid, val.as(), nodePattern));
                  return out.stream();
              }).iterator();
@@ -1457,7 +1457,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          record.forEach((key, value) -> {
              if (!key.isUri())
                  throw MTronException.of("an element property is named by a uri, not %s: %s", key, relativePath);
-             stored.put((value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
+             stored.put((value.isPolyStruct() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
          });
          // a new vertex of a label the schema has no type for is refused before the graph is touched, or defines it
          // (auto_def) before the graph is touched: a definition that fails leaves the graph as it was

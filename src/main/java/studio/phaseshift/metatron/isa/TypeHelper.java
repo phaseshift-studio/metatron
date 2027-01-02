@@ -241,7 +241,7 @@ public final class TypeHelper {
      */
     public static Map<fURI, Obj> parts(final fURI address, final Obj value) {
         final Map<fURI, Obj> parts = new LinkedHashMap<>();
-        Poly.Helper.normal(value).stream().filter(poly -> poly.isPoly() && !poly.isType())
+        Poly.Helper.normal(value).stream().filter(poly -> poly.isPolyStruct() && !poly.isType())
                 .forEach(poly -> poly.<Poly<?, ?>>as().indexedStream().filter(slot -> null != slot.jvm().get1()).forEach(slot -> {
                     final fURI key = f(slot.jvm().get0().jvm().toString());
                     if (key.segmentLength() > 0)

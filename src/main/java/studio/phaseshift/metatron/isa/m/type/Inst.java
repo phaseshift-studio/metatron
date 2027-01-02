@@ -77,7 +77,40 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
 
-public interface Inst extends Call {
+public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
+
+    @Override
+    default long count() {
+        return this.args().count();
+    }
+
+    @Override
+    default long cycles() {
+        return this.args().cycles();
+    }
+
+    @Override
+    default Stream<Rel> indexedStream() {
+        return this.args().indexedStream();
+    }
+
+    @Override
+    default <O extends Obj> Stream<O> elements() {
+        return (Stream<O>) Helper.arguments(this);
+    }
+
+    @Override
+    default <O extends Obj> O atDirect(final Obj key) {
+        return this.args().atDirect(key);
+    }
+
+    @Override
+    default Inst at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        if (this.isNoObj()) return this;
+        final Poly<?, ?> updated = this.args().at(key, value, operation == REPLACE_VALUE ? REPLACE_VALUE : IMMUTABLE);
+        return (Inst) operation.apply(this, Triplet.with(updated, this.f(), this.seed()));
+    }
+
 
     public record ArgsFunction(Poly<?, ?> args, f f) {
     }
@@ -2220,7 +2253,7 @@ public interface Inst extends Call {
             }
             if (template.isCode())
                 return template.asCode().insts().stream().allMatch(Helper::computesFromItsCall);
-            return !template.isPoly() || Stream.concat(template.asPoly().keys(), template.asPoly().values())
+            return !template.isPolyStruct() || Stream.concat(template.asPoly().keys(), template.asPoly().values())
                     .allMatch(Helper::computesFromItsCall);
         }
 

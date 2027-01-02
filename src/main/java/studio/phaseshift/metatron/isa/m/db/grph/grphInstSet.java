@@ -172,7 +172,7 @@ public class grphInstSet extends AbstractInstSet {
         final Map<String, Object> properties = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
-                    (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
+                    (value.isPolyStruct() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
         final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
         // each head's id, typed by its label as it is in the edge's relation: a linked obj's by the label of the vertex
         // written for it, a proxy whose id its type does not describe, so only the graph's own vertices are type checked

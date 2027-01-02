@@ -22,8 +22,15 @@ import org.jspecify.annotations.NonNull;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -33,7 +40,45 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
-public interface Code extends Call {
+public interface Code extends PolyProcess<Code, List<Inst>> {
+
+    @Override
+    default long count() {
+        return this.jvm().size();
+    }
+
+    @Override
+    default long cycles() {
+        return Poly.Helper.cycles(Lst.Helper.words(new ArrayList<>(this.jvm()), this.tid().p()));
+    }
+
+    @Override
+    default Stream<Rel> indexedStream() {
+        return IntStream.range(0, this.jvm().size()).mapToObj(i -> rel(jnt(i), this.jvm().get(i)));
+    }
+
+    @Override
+    default Stream<Obj> values() {
+        return this.jvm().stream().map(step -> step);
+    }
+
+    @Override
+    default <O extends Obj> O atDirect(final Obj key) {
+        if (key.isInt()) {
+            final long index = key.intValue() < 0 ? this.count() + key.intValue() : key.intValue();
+            return index < 0 || index >= this.count() ? (O) noobj() : (O) this.inst((int) index).c(c -> c.mult(key.c()));
+        }
+        return lst(new ArrayList<>(this.jvm())).atDirect(key);
+    }
+
+    @Override
+    default Code at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        final Lst updated = lst(new ArrayList<>(this.jvm())).at(key, value);
+        if (!updated.jvm().stream().allMatch(Obj::isObjInst))
+            throw MTronException.of("code requires an instruction at each index: %s", key);
+        return (Code) operation.apply(this, updated.jvm());
+    }
+
 
     // Code with coefficient {0}: noobj typed as a Code, for a method that answers a Code or nothing.
     Code CODE_NOOBJ = new MCode(List.of(), CODE_TID.zero(), null);
@@ -67,7 +112,7 @@ public interface Code extends Call {
             final Call inst = this.tryToInst();
             return inst.isObjInst() && inst.test(other);
         }
-        return Call.super.test(other);
+        return PolyProcess.super.test(other);
     }
 
     @Override

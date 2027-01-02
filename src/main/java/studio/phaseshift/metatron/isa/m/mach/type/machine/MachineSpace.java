@@ -461,7 +461,7 @@ public final class MachineSpace extends memSpace {
         // at the head extended by it, so a fail read that way from a stack can be caught out of it
         final Obj mount = this.mounted(part, uri(part));
         final Obj live;
-        if (vid.isBranch() && mount.isPoly()) {
+        if (vid.isBranch() && mount.isPolyStruct()) {
             final fURI traversed = vid.hasPattern()
                     ? vid.qLess().asNode()
                     : vid.qLess().asNode().extend("+");
@@ -519,7 +519,7 @@ public final class MachineSpace extends memSpace {
                                                                 id.furi().machine(at.machine()), id.obj()))
                                         : branch.isEmpty()
                                                 ? mount.stream().map(held -> IdObj.of(at, held))
-                                                : mount.isPoly()
+                                                : mount.isPolyStruct()
                                                         ? Space.Helper.unrollPoly(
                                                                 at,
                                                                 mount.as(),
@@ -561,7 +561,7 @@ public final class MachineSpace extends memSpace {
                 return obj;
             }
             final Obj mount = this.mountAt(part);
-            if (null == mount || (!branch.isEmpty() && !mount.isPoly())) {
+            if (null == mount || (!branch.isEmpty() && !mount.isPolyStruct())) {
                 LOG.warn(
                         "machine %s has nothing mounted at %s that takes %s",
                         this.location, Machine.Helper.part(this.location, part), vid);
@@ -754,7 +754,7 @@ public final class MachineSpace extends memSpace {
             if (!branch.isEmpty() && mount.isNoObj())
                 return transientFail(
                         MTronException.of("machine %s has nothing mounted at %s", this.location, mountedAt));
-            if (!branch.isEmpty() && !(mount.isPoly() && (!mount.isLst() || CommonUtil.isInt(branch.getFirst()))))
+            if (!branch.isEmpty() && !(mount.isPolyStruct() && (!mount.isLst() || CommonUtil.isInt(branch.getFirst()))))
                 return transientFail(MTronException.of(
                         "machine %s has %s mounted at %s, which holds nothing at %s",
                         this.location, mount, mountedAt, vid));

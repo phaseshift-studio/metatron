@@ -717,7 +717,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
         if (obj.isCode())
             return code(new ArrayList<>(obj.asCode().insts().stream().map(inst -> emptied(inst, false, slots).asInst()).toList()));
         if (obj.isObjInst())
-            return obj.asInst().args().isPoly() ? obj.asInst().args((Poly<?, ?>) emptied(obj.asInst().args(), false, slots)) : obj;
+            return obj.asInst().args().isPolyStruct() ? obj.asInst().args((Poly<?, ?>) emptied(obj.asInst().args(), false, slots)) : obj;
         if (obj.isLst())
             return lst(obj.asLst().<Obj>elements().map(entry -> emptied(entry, true, slots)));
         if (obj.isRec()) {
