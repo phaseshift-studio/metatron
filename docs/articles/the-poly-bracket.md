@@ -430,6 +430,22 @@ mat3 -> lst[vec3{3}|]::T@mat3
 mat3::[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]
 ```
 
+Three binary splits produce a nested list with eight leaves. Each merge removes
+one layer and doubles the point coefficient of the remaining subtree. In each
+row, the left column counts leaves per subtree and the right counts copies.
+
+```mtron_pre
+1.{3}split([_,_]).{0,3}merge().                          /
+  group([_=>map('🦆').sum?str<=str{*}()]).-<.            /
+  split([dom().{3}merge().map('🐓').                     /
+           sum?str<=str{*}({8}'　'.sum()).               /
+           select('.{8}$').>>0,                          /
+         ' │ ',rng()]).                                  /
+  (row=>lst::T){*row>>0.plus(*row>>1).plus(*row>>2)}
+```
+
+The product of the two counts is invariant, $8 \cdot 1=4 \cdot 2=2 \cdot 4=1 \cdot 8$.
+
 ## A language of lists
 
 With one value per slot, each list yields a word over an alphabet of types.
