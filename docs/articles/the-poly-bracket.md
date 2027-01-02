@@ -79,17 +79,118 @@ rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 
 # Lst Poly Bracket
 
-A list bracket assigns types to ordered slots. For integers $I$, strings $S$, and Booleans $B$,
-the rows with exactly two string slots form $I \times S^2 \times B$. Allowing any number
-of strings gives $\bigcup_{n\geq 0} I \times S^n \times B$.
+A pair, a triple, and a list of arbitrary length differ in the constraints on their slots.
+In mtron, all three have the same list operations. Only the bracket changes.
 
-In mtron, `str{*}` permits a variable-length run between two fixed slots.
+| Structure | Admissible values | mtron type |
+|---|---|---|
+| Homogeneous list | $A^*$ | `lst[A{*}]::T` |
+| Ordered pair | $A \times B$ | `lst[A,B]::T` |
+| Ordered triple | $A \times B \times C$ | `lst[A,B,C]::T` |
+| Triple with two slots of the same type | $A \times B^2$ | `lst[A,B{2}]::T` |
+
+In mtron, the span `str{2}` repeats the slot specification. The two strings may differ.
 
 ```mtron_pre
-lst[int,str{2},bool]::[1,'a','b',true]
+lst[int,str]::[1,'a']
+lst[int,str,str]::[1,'a','b']
+lst[int,str{2}]::[1,'a','b']
+```
+
+## Variable arguments
+
+A span counts consecutive slots. A lower bound of zero makes the entire run optional.
+A fixed slot may follow a variable run, and several runs may occur in succession.
+
+| Number of arguments | List bracket | Instruction signature |
+|---|---|---|
+| Zero or more | `lst[A{*}]` | `example(A{*}::T)` |
+| One or more | `lst[A{+}]` | `example(A{+}::T)` |
+| Zero or one | `lst[A{?}]` | `example(A{?}::T)` |
+| Three through five | `lst[A{3,5}]` | `example(A{3,5}::T)` |
+
+In mtron, a Boolean terminates the run of strings in the first two rows. In the third,
+each change of type marks the start of another run.
+
+```mtron_pre
 lst[int,str{*},bool]::[1,true]
 lst[int,str{*},bool]::[1,'a','b',true]
+lst[int{+},str{+},bool{+}]::[1,2,'a','b',true,false]
 ```
+
+Two optional slots admit four shapes, $\epsilon + A + B + AB$, where $\epsilon$ is
+the empty list. A single Boolean can thus occupy the second slot of the specification
+while remaining the first element of the list.
+
+```mtron_pre
+lst[int{?},bool{?}]::[true]
+```
+
+## Choice and repetition
+
+An observation consists of a label followed by one or more measurements.
+If each measurement is an integer or a real, the admissible rows form $S(I+R)^+$.
+The choice is made independently at each position.
+
+```mtron_pre
+lst[str,{int,real}{+}]::['temperature',19.2,20,21.3,18]
+lst[{int,real}{2}]::[3,4.5]
+```
+
+A bound can also distinguish two related formats. An RGB color occupies three integer
+slots. An optional real slot supplies the opacity of an RGBA color.
+
+```mtron_pre
+lst[int{3},real{?}]::[255,128,0]
+lst[int{3},real{?}]::[255,128,0,0.5]
+```
+
+## Point and span
+
+Three integers can occupy three successive slots or share a single slot.
+For a nonnegative integer point $p$ and span $s$, the bracket `lst[{p}int{s}]`
+specifies $s$ slots with multiplicity $p$ at each. The list length is $s$.
+
+```mtron_pre
+lst[int{3}]::[1,2,3]
+lst[{3}int]::[{1,2,3}]
+lst[{3}int{3}]::[{1,2,3},{4,5,6},{7,8,9}]
+```
+
+The last list has three slots. Exchanging two integers within a slot preserves its
+collection of values. Exchanging two slots changes the list.
+
+## Nested lists
+
+An ordered row preserves the position of each entry. Naming the row type makes it
+available as a slot type in a second bracket. A $3 \times 3$ matrix then consists of
+three ordered rows of three reals each.
+
+```mtron_pre
+vec3 -> lst[real{3}]::T@vec3
+mat3 -> lst[vec3{3}]::T@mat3
+mat3::[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]
+```
+
+## A language of admissible words
+
+With one value per slot, each list spells a word over an alphabet of types.
+Concatenation records the order of slots, addition admits alternatives, and a span
+specifies repetition. Distributing a bounded span gives
+
+$$
+A(B^0+B^1+B^2) = A + AB + ABB.
+$$
+
+In mtron, one bracket admits all three words.
+
+```mtron_pre
+lst[int,str{0,2}]::[1]
+lst[int,str{0,2}]::[1,'a']
+lst[int,str{0,2}]::[1,'a','b']
+```
+
+The same calculation determines which argument lists an instruction accepts.
 
 # Rec Poly Bracket
 
