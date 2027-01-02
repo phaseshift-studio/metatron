@@ -562,7 +562,10 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         // definition's, so sum?<=int{2}, pages of two ints, lost int sum's int and answered #{*}, and the call after it
         // resolved blind: a pager right after it took its definition's int{*} for its own stated {2}. A range the
         // definition leaves open (a generic, a lst of one) stays the call's
-        final fURI written = domainInst.tid();
+        // A computed operand can leave the call without a bracket. Keep the selected
+        // declaration's slots when applying the call's domain and range hints.
+        final fURI written = resolved2.isObjInst() && !domainInst.tid().hasArgs() && resolved2.tid().hasArgs()
+                ? domainInst.tid().poly(resolved2.tid().poly()) : domainInst.tid();
         final fURI range = resolved2.isObjInst() && resolved2.asInst().tid().hasRng() ? resolved2.asInst().tid().rng() : null;
         resolved2 = !domainInst.hasDomOrRng() ? resolved2
                 : !written.hasRng() && null != range && !range.isGeneric() && !range.hasPoly() ? resolved2.tid(written.rng(range))
