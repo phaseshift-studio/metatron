@@ -276,13 +276,14 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         // the name links the framed page when there is an html reference to frame, else the source
         assertEquals(List.of(opens), Pattern.compile("href=\"([^\"]*)\"><i class=\"bi bi-box ").matcher(menu).results()
                 .map(m -> m.group(1)).toList(), menu);
-        // one pill per file the module has, each opening that file as it is
+        // Only the modules section lists the module's files. The theory indexes have their own shortcuts.
+        final String modules = menu.substring(menu.indexOf(">modules</li>"));
         final Map<String, String> files = Map.of("isa", "./lib/acme/widget/widget.instset.mtron",
                 "test", "./lib/acme/widget/test/widget.test.mtron",
                 "md", "./lib/acme/widget/doc/widget.doc.md", "html", "./lib/acme/widget/doc/widget.doc.html");
         assertEquals(Arrays.stream(pills.split(" ")).map(label -> files.get(label) + " " + label).toList(),
-                Pattern.compile("class=\"article-format\" href=\"([^\"]*)\">(\\w+)</a>").matcher(menu).results()
-                        .map(m -> m.group(1) + " " + m.group(2)).toList(), menu);
+                Pattern.compile("class=\"article-format\" href=\"([^\"]*)\">(\\w+)</a>").matcher(modules).results()
+                        .map(m -> m.group(1) + " " + m.group(2)).toList(), modules);
     }
 
     @Test
