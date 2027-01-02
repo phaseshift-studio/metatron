@@ -218,14 +218,57 @@ lst[int,str|]::[1,'a']
 lst[|]::[,]
 ```
 
-The integer in `[1,5.5]` satisfies the first alternative, but the trailing real
-violates the cap.
+### What may follow a match?
+
+Let $\Sigma$ be the alphabet of slot types, $\epsilon$ the empty word, and
+$\mathcal L(P)$ the words consumed by a pattern $P$. With one value per slot,
+the following rules define $\mathcal L$ by structural induction.
+
+$$
+\begin{aligned}
+\mathcal L(1) &= \{\epsilon\}, & \mathcal L(A) &= \{A\}, \\
+\mathcal L(P+Q) &= \mathcal L(P)\cup\mathcal L(Q), &
+\mathcal L(PQ) &= \mathcal L(P)\mathcal L(Q).
+\end{aligned}
+$$
+
+A span $P^{\{m,n\}}$ expands to the sum of the powers $P^m$ through $P^n$.
+
+**Proposition.** For a pattern $P$ with a bounded final entry, the two closing
+delimiters specify the following languages.
+
+$$
+\begin{aligned}
+\text{closed} \quad \mathtt{lst[P|]} &\quad \mathcal L(P), \\
+\text{open} \quad \mathtt{lst[P]} &\quad \mathcal L(P)\Sigma^*.
+\end{aligned}
+$$
+
+**Proof.** Write $w=uv$, where $u$ is consumed by $P$ and $v$ remains.
+The empty pattern consumes $\epsilon$ and an atom consumes its single letter.
+A choice consumes a word of either summand. A product first consumes a word of
+the left factor, then a word of the right factor from the remainder.
+Thus, by induction, the possible prefixes $u$ are precisely the prefixes of $w$
+in $\mathcal L(P)$. The open bracket accepts any remainder $v\in\Sigma^*$.
+The cap `{0}#{*}` requires zero values at every remaining position, so only
+$v=\epsilon$ qualifies. $\square$
+
+For $P=I+RR$, the word $IR$ splits as $I$ followed by $R$. Hence
+$IR\in\mathcal L(P)\Sigma^*$ and $IR\notin\mathcal L(P)$.
 
 ```mtron_pre
 lst[{int,real{2}}]::[1,5.5]
 [ERROR] lst[{int,real{2}}|]::[1,5.5]
 lst[{int,real{2}}|]::[1]
 lst[{int,real{2}}|]::[1.2,3.4]
+```
+
+An unbounded final span already claims the remainder. For example, `lst[int{*}]`
+requires every slot to hold an integer.
+
+```mtron_pre
+lst[int{*}]::[1,2]
+[ERROR] lst[int{*}]::[1,'a']
 ```
 
 A bound can also distinguish two related formats. An RGB color occupies three integer
