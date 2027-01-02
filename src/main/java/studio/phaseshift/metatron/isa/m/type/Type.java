@@ -1239,6 +1239,12 @@ public interface Type extends Obj {
          */
         private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts) {
             final cInt span = entry.tid().s();
+            if (entry.isType() && entry.tid().hasBranches()) {
+                final List<fURI> terms = fURI.Singleton.polyAlternatives(entry.tid());
+                if (!terms.isEmpty())
+                    return runAlternatives(values, terms.stream().map(term -> T(term.s(term.p()).p(term.s().mult(entry.tid().p())))).toList(),
+                                           span, starts);
+            }
             final Obj slot = entry.tid(entry.tid().s(null)); // one index of the run: the entry without its span
             final long least = Math.max(0L, null == span.min() ? 0L : span.min());
             final fURI variable = entry.tid().basePath().isGeneric() ? entry.tid().basePath() : null;
@@ -1258,6 +1264,31 @@ public interface Type extends Obj {
                     next.add(from);
             }
             return new ArrayList<>(next);
+        }
+
+        /**
+         * A choice of runs consumes one whole alternative per repetition. In {@code lst[{int,real{2}}]}
+         * the next entry starts after one integer or two reals. An empty run can leave the same starts
+         * reachable indefinitely, so stop when another repetition cannot change them.
+         */
+        private static List<Reach> runAlternatives(final List<? extends Obj> values, final List<Type> alternatives,
+                                                   final cInt span, final List<Reach> starts) {
+            final long least = Math.max(0L, null == span.min() ? 0L : span.min());
+            final Set<Reach> ends = new LinkedHashSet<>();
+            List<Reach> current = starts;
+            for (long n = 0; !current.isEmpty(); n++) {
+                if (n >= least) ends.addAll(current);
+                if (null != span.max() && n >= span.max()) break;
+                final Set<Reach> next = new LinkedHashSet<>();
+                for (final Type alternative : alternatives)
+                    next.addAll(run(values, alternative, current));
+                if (next.size() == current.size() && next.containsAll(current)) {
+                    ends.addAll(next);
+                    break;
+                }
+                current = new ArrayList<>(next);
+            }
+            return ends.stream().sorted(Comparator.comparingInt(Reach::index).reversed()).toList();
         }
 
         /**

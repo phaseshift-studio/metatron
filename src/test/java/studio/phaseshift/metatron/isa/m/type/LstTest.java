@@ -1621,6 +1621,17 @@ public class LstTest extends AbstractObjTest {
             value = {
                     "[1,2,3]                                     % lst::T                       % true",
                     "[1,2,3]                                     % lst[int,int,int]::T          % true",
+                    "[1]                                         % lst[{int,real{2}}]::T        % true",
+                    "[1.2,3.4]                                   % lst[{int,real{2}}]::T        % true",
+                    "[1.2]                                       % lst[{int,real{2}}]::T        % false",
+                    "[1.2,3]                                     % lst[{int,real{2}}]::T        % false",
+                    // The integer consumes the first slot. Only the explicit cap excludes a trailing real.
+                    "[1,5.5]                                     % lst[{int,real{2}}]::T        % true",
+                    "[1.2,3.4]                                   % lst[{int,real{2}},{0}#{*}]::T % true",
+                    "[1,5.5]                                     % lst[{int,real{2}},{0}#{*}]::T % false",
+                    "[1.2,3.4,true]                              % lst[{int,real{2}},bool]::T   % true",
+                    "[1,1.2,3.4,true]                            % lst[{int,real{2}}{2},bool]::T % true",
+                    "[1,5.5]                                     % lst[{int,real}{2}]::T        % true",
                     "[1]                                         % lst[int,int]::T              % false",
                     "[1]                                         % lst[int,{0}int]::T           % true",
                     "[1]                                         % lst[int,{?}int]::T           % true",
@@ -1905,6 +1916,8 @@ public class LstTest extends AbstractObjTest {
                     "lst[A,B]::[1]                                          % <ERROR>",
                     "lst[int,int]::[1,'x']                                  % <ERROR>",
                     "lst[int,int]::[1,2]                                    % lst[int,int]::[1,2]",
+                    "lst[{int,real{2}}]::[1].tid()                          % </m/lst[{int,real{2}}]>",
+                    "lst[{int,real}{2}]::[1,5.5].tid()                      % </m/lst[{int,real}{2}]>",
                     // a run binds through the same traversal the bracket is tested by (Lst.LstType.bindings): its variable takes
                     // the type of every index its run claims, and the bound bracket keeps the run as written
                     "lst[A{*}]::[1,2,3]                                     % lst[int{*}]::[1,2,3]",

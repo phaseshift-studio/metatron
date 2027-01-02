@@ -3525,6 +3525,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * A poly slot such as {@code {int,real{2}}} holds alternatives with their own coefficients.
+         * Read each as written, before branch expansion combines its point with the enclosing point.
+         */
+        public static List<fURI> polyAlternatives(final fURI slot) {
+            if (slot.path().size() != 1) return List.of();
+            final String name = slot.path().getFirst();
+            if (!name.startsWith("{") || name.indexOf('{', 1) < 0 || Helper.closingBrace(name, 0) != name.length() - 1)
+                return List.of();
+            return splitBranchElements(name.substring(1, name.length() - 1)).stream().map(term -> f(term.trim())).toList();
+        }
+
+        /**
          * THE ENTRIES OF A BRACKET'S TEXT, cut as the parse cuts them. AN EMPTY BRACKET (Marko, 2026-12-15): {@code [,]} is a
          * bracket of no entries, the poly "," that polyParsed reads as the empty lst (person[,] fibers no slot), never no
          * bracket. A template is one atom of an entry, whatever commas and brackets its expression contains
