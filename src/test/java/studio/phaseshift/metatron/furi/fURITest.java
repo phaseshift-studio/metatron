@@ -3109,6 +3109,10 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "rec[{left,right}{+}]       | {left,right}{+}",
+            "lst[{int,real{2}}]         | {int,real{2}}",
+            "lst[{int{2},real}]         | {int{2},real}",
+            "lst[{int,real}{2}]         | {int,real}{2}",
+            "lst[str,{{2}int,real{1,2}}{3},bool] | str ; {{2}int,real{1,2}}{3} ; bool",
             "rec[{left,right}/val{+}]   | {left,right}/val{+}",
             "rec[{0}{left,right}{+}]    | {0}{left,right}{+}",
             "rec[{left,right}/{a,b}]    | {left,right}/{a,b}",
@@ -3119,7 +3123,7 @@ public class fURITest extends AbstractMetatronTest {
             "lst[{2}int{3},{4}str]      | {2}int{3} ; {4}str",
     }, delimiter = '|')
     void testPolyEntryLeadsWithABranch(final String furi, final String entries) {
-        assertEquals(Arrays.asList(entries.split(" ; ")), f(furi).poly());
+        assertEquals(Arrays.asList(entries.split(" ; ")), idemf(furi).poly());
     }
 
     /**
@@ -3176,8 +3180,7 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * The wildcard ENTRIES, written through the setter because the poly grammar cannot capture a bare {@code +}
-     * element (the leading run of {@code POLY_PATTERN} excludes it): {@code +} accepts exactly one claim, {@code #}
+     * The wildcard entries: {@code +} accepts exactly one claim, {@code #}
      * accepts this claim and the rest.
      */
     @Test

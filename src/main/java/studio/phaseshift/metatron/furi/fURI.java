@@ -3248,17 +3248,6 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return null != host && LOOPBACK_HOSTS.contains(host);
         }
 
-        // One poly element: the leading run stops at `,` so the separator is never swallowed, and the trailing run is
-        // optional so a ONE-CHARACTER element (`lst[A,A]`, `rec[#,#]`) is an entry like any other. The element keeps
-        // any whitespace around it, so a reader trims it.
-        // an entry may lead with its span, {span}type{point}: a range in either brace keeps its comma inside the entry.
-        // An entry may also lead with a branch, a brace that holds more than a coefficient's digits and signs
-        // (rec[{left,right}{+}], a slot of the words left and right), whose comma stays inside the entry too, as it
-        // does in any brace the entry holds: a point may come before the branch ({0}{left,right}) and a path, a
-        // branch or a span after it ({left,right}/val{+})
-        public static final Pattern POLY_PATTERN =
-                Pattern.compile("(?<poly>(?:\\{[^{}]*})?\\{[^{}]*[^{}0-9,\\-?*+\\s][^{}]*}(?:[^,{]|\\{[^{}]*})*"
-                                        + "|(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
         // OLD FURI_PATTERN (pre-branch): the path excluded `{`, so a trailing `{...}` was always the coefficient.
         // Kept for reference; replaced below by the branch-aware pattern that admits `{c,d}` segments in the path.
         /*public static final Pattern FURI_PATTERN = Pattern.compile(
@@ -3550,21 +3539,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         expressions.add(found.group());
                         return String.valueOf(PLACEHOLDER_TEMPLATE);
                     }) : text;
-            List<String> entries = null;
+            // A comma separates slots only outside all branches and coefficient ranges.
+            final List<String> entries = splitBranchElements(cut);
+            entries.removeIf(String::isEmpty);
+            if (entries.isEmpty()) return null;
+            if (expressions.isEmpty()) return entries;
             int expression = 0;
-            final Matcher entry = POLY_PATTERN.matcher(cut);
-            while (entry.find()) {
-                if (null == entries) entries = new ArrayList<>();
-                if (null == entry.group(POLY)) continue;
-                if (expressions.isEmpty()) {
-                    entries.add(entry.group(POLY));
-                    continue;
-                }
+            for (int i = 0; i < entries.size(); i++) {
                 final StringBuilder restored = new StringBuilder();
-                for (final char ch : entry.group(POLY).toCharArray())
+                for (final char ch : entries.get(i).toCharArray())
                     if (PLACEHOLDER_TEMPLATE == ch) restored.append(expressions.get(expression++));
                     else restored.append(ch);
-                entries.add(restored.toString());
+                entries.set(i, restored.toString());
             }
             return entries;
         }
