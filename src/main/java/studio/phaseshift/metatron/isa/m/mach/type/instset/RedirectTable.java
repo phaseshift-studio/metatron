@@ -35,7 +35,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_TID;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
  * ONE LEVEL'S SMALL URIS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"): each small uri to the big
@@ -167,7 +166,7 @@ final class RedirectTable {
         final fURI named = big ? (null == bigs ? null : first(bigs, precedence)) : this.smalls.get(furi.basePath());
         fURI temp = null == named ? furi : named;
         temp = furi.hasPoly()
-                ? temp.poly(furi.poly().stream().map(part -> this.resolve(f(part), big, precedence)).map(fURI::toString).toList())
+                ? temp.poly(furi.poly().stream().map(part -> this.resolve(fURI.Singleton.polyEntry(part), big, precedence)).map(fURI::toString).toList())
                 : temp;
         temp = temp.p(furi.p()).q(furi.qMap()).s(furi.s());
         temp = furi.hasDom() ? temp.dom(this.resolve(furi.dom(), big, precedence)) : temp;
