@@ -48,6 +48,7 @@ import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
+import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ACTION_FORM;
@@ -1551,7 +1552,11 @@ public class RelTest extends AbstractObjTest {
 
     @Test
     void testReassociateDocumentation() {
-        final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.addQ(DOCQ)).asRec());
+        final Docs uriDoc = new Docs(Machine.read(REASSOC_INST_TID.dom(URI_TID).rng(URI_TID).addQ(DOCQ)).asRec());
+        assertEquals(List.of("<a/b/c>.reassoc() [-- <a/b/c> --]", "<a/{b,c}/d>.{-1}reassoc() [-- <a/{b,c}/d> --]"),
+                     uriDoc.examples());
+        final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.dom(REL_TID).rng(REL_TID.maybe())
+                                                       .args(URI_TID.maybe()).addQ(DOCQ)).asRec());
         // the description states the rotation in a sentence (9ecf4e85c flattened it to one line), its converse named
         assertTrue(doc.description().contains(
                            "\\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr) = (a \\Rightarrow b) \\Rightarrow c\\)"),
