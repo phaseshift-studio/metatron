@@ -141,14 +141,37 @@ lst[int{?},bool{?}]::[true]
 
 ## Choice and repetition
 
-An observation consists of a label followed by one or more measurements.
-If each measurement is an integer or a real, the admissible rows form $S(I+R)^+$.
+An observation consists of a URI followed by one or more measurements.
+If each measurement is an integer or a real, the admissible rows form $U(I+R)^+$.
 The choice is made independently at each position.
 
 ```mtron_pre
-lst[str,{int,real}{+}]::['temperature',19.2,20,21.3,18]
-lst[{int,real}{2}]::[3,4.5]
+lst[uri,{int,real}{+}]::[temperature,19.2,20,21.3,18]
 ```
+
+Moving the span inside the choice changes what repeats. In $(I+R)^2$, each of two
+slots admits either type. In $I+R^2$, the choice is between one integer and two reals.
+
+$$
+(I+R)^2 = II + IR + RI + RR \qquad\ne\qquad I + RR.
+$$
+
+The word $RI$ belongs only to the left side, and $I$ belongs only to the right.
+In mtron, exchanging the brackets on these two lists produces two type errors.
+
+```mtron_pre
+lst[{int,real}{2}]::[4.5,3]
+lst[{int,real{2}}]::[3]
+[ERROR] lst[{int,real}{2}]::[3]
+[ERROR] lst[{int,real{2}}]::[4.5,3]
+```
+
+<aside class="margin-footnote">
+
+The current matcher disagrees with the expansion on two other words.
+`lst[{int,real{2}}]::T` accepts `[3,4.5]` ($IR$) and rejects `[4.5,5.5]` ($RR$).
+
+</aside>
 
 A bound can also distinguish two related formats. An RGB color occupies three integer
 slots. An optional real slot supplies the opacity of an RGBA color.
