@@ -172,23 +172,31 @@ The polynomial describes the slots consumed by the bracket. Under open-world sem
 a bounded final entry leaves the remaining slots unconstrained. Thus $I+RR$ admits
 any list beginning with an integer or with two reals.
 
-In mtron, `{0}#{*}` closes the list. Every remaining slot must hold zero values.
+The delimiter `]` closes the specification. The delimiter `|]` also closes the list.
+Thus `lst[int,str|]` abbreviates `lst[int,str,{0}#{*}]`. Every remaining slot must hold zero values.
+
+```mtron_pre
+lst[int,str|]::[1,'a']
+[ERROR] lst[int,str|]::[1,'a',true]
+lst[|]::[,]
+```
+
 The integer in `[1,5.5]` satisfies the first alternative, but the trailing real
 violates the cap.
 
 ```mtron_pre
 lst[{int,real{2}}]::[1,5.5]
-[ERROR] lst[{int,real{2}},{0}#{*}]::[1,5.5]
-lst[{int,real{2}},{0}#{*}]::[1]
-lst[{int,real{2}},{0}#{*}]::[1.2,3.4]
+[ERROR] lst[{int,real{2}}|]::[1,5.5]
+lst[{int,real{2}}|]::[1]
+lst[{int,real{2}}|]::[1.2,3.4]
 ```
 
 A bound can also distinguish two related formats. An RGB color occupies three integer
 slots. An optional real slot supplies the opacity of an RGBA color.
 
 ```mtron_pre
-lst[int{3},real{?},{0}#{*}]::[255,128,0]
-lst[int{3},real{?},{0}#{*}]::[255,128,0,0.5]
+lst[int{3},real{?}|]::[255,128,0]
+lst[int{3},real{?}|]::[255,128,0,0.5]
 ```
 
 ## Point and span
@@ -231,9 +239,9 @@ $$
 In mtron, a closed bracket admits exactly these three words.
 
 ```mtron_pre
-lst[int,str{0,2},{0}#{*}]::[1]
-lst[int,str{0,2},{0}#{*}]::[1,'a']
-lst[int,str{0,2},{0}#{*}]::[1,'a','b']
+lst[int,str{0,2}|]::[1]
+lst[int,str{0,2}|]::[1,'a']
+lst[int,str{0,2}|]::[1,'a','b']
 ```
 
 The same calculation determines which argument lists an instruction accepts.
