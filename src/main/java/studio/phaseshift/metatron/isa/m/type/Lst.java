@@ -928,9 +928,9 @@ public interface Lst extends PolyStruct<Lst, List<Obj>> {
                     if (!CommonUtil.isInt(step))
                         return (OBJ) noobj();
                     //throw MTronException.of("path segment is not an int: %s", step);
-                    final long position = Long.parseLong(step);
-                    final long index = position < 0 ? alst.count() + position : position;
-                    if (index < 0 || index >= alst.count()) return (OBJ) noobj();
+                    final long index = Long.parseLong(step);
+                    if (index < 0) throw MTronException.of("negative lst path index: %s", step);
+                    if (index >= alst.count()) return (OBJ) noobj();
                     final Obj member = autoToggle(alst, alst.jvm().get((int) index), doAuto);
                     result = Stream.of(rels ? rel(uri(step), member) : member);
                 }
