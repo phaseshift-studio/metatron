@@ -277,7 +277,7 @@ public interface Rel extends PolyStruct<Rel, Tuple.Pair<Obj, Obj>> {
                     return image;
                 // an arrow's span is its type's power, never a count (Marko, 2026-12-09), so paths count by points
                 final cInt count = this.tid().p().mult(rhs.tid().p()).mult(member.c()).mult(pattern.c());
-                image.stream().forEach(y -> arrows.add(rel(domain, y).c(count)));
+                image.stream().forEach(y -> arrows.add(rel(domain, y, Helper.productType(this, rhs, y).c(count), null)));
             }
         }
         return arrows.isEmpty() ? this.zero() : 1 == arrows.size() ? arrows.getFirst() : objs(arrows);
@@ -359,6 +359,45 @@ public interface Rel extends PolyStruct<Rel, Tuple.Pair<Obj, Obj>> {
 
         private Helper() {
             // do nothing
+        }
+
+        /**
+         * Composition consumes the entire left range and the right domain. For instance, the product of
+         * rel[str,int] and rel[int,bool,uri] has path rel[str,bool,uri]. The point of the join counts
+         * the product, while each member of a stream at the right end is emitted separately.
+         */
+        private static fURI productType(final Rel lhs, final Rel rhs, final Obj image) {
+            if (!lhs.tid().hasPoly() || !rhs.tid().hasPoly() || rhs.jvm().get1().isObjCall())
+                return REL_TID;
+            final List<String> left = lhs.tid().poly();
+            final List<String> right = rhs.tid().poly();
+            if (!REL_TID.equals(lhs.tid().basePath()) || !REL_TID.equals(rhs.tid().basePath()))
+                return REL_TID;
+            final fURI head = fURI.Singleton.polyEntry(left.getFirst());
+            final fURI join = fURI.Singleton.polyEntry(right.getFirst());
+            // A run or a sequence alternative can cross the join. In that case use the surviving
+            // vertices themselves, without projecting an auto or embedding a second bracket.
+            if (!head.p().isOne() || !join.p().isOne() || head.hasBranches() || join.hasBranches()
+                    || rhs.jvm().get1().isObjs())
+                return vertexTypes(lhs.jvm().get0(), image);
+            final List<String> path = new ArrayList<>(right);
+            path.set(0, left.getFirst());
+            return REL_TID.poly(path);
+        }
+
+        private static fURI vertexTypes(final Obj domain, final Obj image) {
+            final List<Obj> vertices = new ArrayList<>();
+            vertices.add(domain);
+            Obj tail = image;
+            while (tail.isRel()) {
+                vertices.add(tail.asRel().jvm().get0());
+                tail = tail.asRel().jvm().get1();
+            }
+            vertices.add(tail);
+            if (vertices.stream().anyMatch(v -> v.isObjs() || v.isAuto() || v.tid().hasPoly()))
+                return REL_TID;
+            // Entries are URI values, with the point and span written in the opposite order to a type.
+            return REL_TID.poly(vertices.stream().map(Obj::tid).map(t -> t.s(t.p()).p(t.s()).toString()).toList());
         }
 
         /** Rotate at the selected relation using its stored ends, so neither navigation nor rotation evaluates an end. */

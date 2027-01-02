@@ -93,6 +93,7 @@ public class RelTest extends AbstractObjTest {
     @CsvSource(value = {
             "{2}(a=>b) % conv() % {2}(b=>a)",
             "(a=>b) % mult({(b=>c),(d=>e)}) % (a=>c)",
+            "rel[str,int]::('a'=>1) % mult((rel[int,bool]::(1=>true))) % rel[str,bool]::('a'=>true)",
             "(a=>b) % neg() % {-1}(a=>b)",
             "(a=>b) % plus((a=>b)) % {2}(a=>b)",
             "rel[int,str]::(1=>'x') % plus(rel[int,str]::(1=>'y')) % rel[int,{2}str]::(1=>{'x','y'})",
@@ -693,6 +694,21 @@ public class RelTest extends AbstractObjTest {
 // RELATION COMPOSITION AND CHAINING
 
     /// ////////////////////////////////////////////////////////////////////////
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(rel[str,int]::('a'=>1)).mult((rel[int,bool]::(1=>true))).type() % rel[str,bool]::T",
+            "(rel[str,int]::('a'=>1)).mult((rel[int,bool,uri]::(1=>(true=>x)))) % rel[str,bool,uri]::('a'=>(true=>x))",
+            "(rel[str,int]::('a'=>1)).mult((rel[int,bool]::(2=>true))) % noobj",
+            "(rel[uri,{2}uri]::(a=>{b,c})).mult((rel[uri,uri]::(b=>d))) % rel[uri,uri]::(a=>d)",
+            "(rel[uri,{2}uri]::(a=>{b,c})).mult((rel[{2}uri,uri]::({b,c}=>d))) % {2}rel[uri,uri]::(a=>d)",
+            "(rel[str,int]::('a'=>1)).mult((rel[int{2},bool]::(1=>(2=>true)))).type() % rel[str,int,bool]::T",
+            "(rel[str,int]::('a'=>1)).mult((rel[int,{2}uri]::(1=>{x,y}))) % {rel[str,uri]::('a'=>x),rel[str,uri]::('a'=>y)}",
+            "(rel[str,int]::('a'=>1)).mult((1=>true)).type() % rel::T"
+    }, delimiter = '%')
+    public void testTypedComposition(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
 
     @ParameterizedTest
     @CsvSource(value = {
