@@ -61,6 +61,7 @@ public class UriTest extends AbstractObjTest {
     @CsvSource(value = {
             "{2}<a/b> % rot(1) % {2}<b/a>",
             "<a/b/c> % rot(1) % <c/a/b>",
+            "<a/b/c> % reassoc() % <a/b/c>",
             "<a/b> % mult(c) % <a/b/c>",
             "<a/b> % conv() % <b/a>",
             "<a/b> % deriv(a) % <b>",
@@ -71,6 +72,19 @@ public class UriTest extends AbstractObjTest {
         this.checkAnchoredResult(value, operation, expected);
     }
 
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<a/b/c>.reassoc() % <a/b/c>",
+            "<a/{b,c}/d>.{-1}reassoc() % <a/{b,c}/d>",
+            "<a/b{3,6}/c>.reassoc() % <a/b{3,6}/c>",
+            "{3}<//1::m::/a/b/c?k=v>.{2}reassoc().{-2}reassoc() % {3}<//1::m::/a/b/c?k=v>",
+            "<>.reassoc() % <>",
+            "<a/b>.mult(c).reassoc().eq(a.mult(<b/c>)) % true"
+    })
+    void testReassociate(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

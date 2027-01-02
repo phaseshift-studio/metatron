@@ -1450,6 +1450,18 @@ public final class mInsts {
                         .law(Law.pure)
                         .body((lhs, inst) -> lst(Arrays.stream(CommonUtil.splitSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())).map(MUri::uri)))
                         .create(),
+                InstBuilder.build()
+                        .tid(REASSOC_INST_TID)
+                        .dom(URI_TID, "a uri")
+                        .rng(URI_TID, "the same uri")
+                        .argLst()
+                        .converse(REASSOC_INST_TID.dom(URI_TID).rng(URI_TID))
+                        .body((lhs, _) -> lhs)
+                        .desc("uri concatenation stores the same path for \\((a/b)/c\\) and \\(a/(b/c)\\). reassociation is the identity in both directions and preserves every branch")
+                        .example("<a/b/c>.reassoc()", "<a/b/c>", null)
+                        .example("<a/{b,c}/d>.{-1}reassoc()", "<a/{b,c}/d>", null)
+                        .law(Law.pure, Law.idempotent, Law.involution)
+                        .create(),
                 // the rotation (Marko, 2026-12-11): rot(k) pushes the data forward k positions, cyclically, so
                 // a/b/c.rot(1) is c/a/b, the integers acting through it (Uri.Helper.rot). uri declares it a monoid
                 // action (mTypes): the integers act through their add_monoid, plus adding two shifts and 0 the one. a
