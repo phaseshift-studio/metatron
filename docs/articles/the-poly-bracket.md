@@ -237,7 +237,7 @@ offers another exit to $C$. Subscripts distinguish positions of the same type.
 
 ```tikzd fig=fig-02 alt="A path through six relays with exits to C after the third, fourth, fifth and sixth relays." width="82%"
 \begin{equation*}
-\begin{tikzpicture}[x=1.3cm,y=1cm,
+\begin{tikzpicture}[x=1.3cm,y=1cm,scale=1.6,transform shape,
   vertex/.style={circle,draw=linkcolor,line width=.8pt,minimum size=7.5mm,inner sep=0pt},
   edge/.style={->,>=stealth,draw=linkcolor,line width=.85pt}]
   \node[vertex] (A) at (0,0) {$A$};
@@ -392,7 +392,7 @@ from the bracket. In mtron, the integer and Boolean survive the join.
 A different string at the second domain yields no match.
 
 ```mtron_pre
-(rel[int,str]::(1=>'a')).mult((rel[str,bool]::('a'=>true)))
+rel[int,str]::(1=>'a') * rel[str,bool]::('a'=>true)
 (rel[int,str]::(1=>'a')).mult((rel[str,bool]::('b'=>true))).count()
 ```
 
@@ -415,7 +415,7 @@ The final `as()` checks the three-vertex path.
 (1=>'a').mult(('a'=>true).split((dom()=>_))).as(rel[int,str,bool]::T)
 ```
 
-Two edges can connect the same endpoints through distinct intermediate
+Two paths can connect the same endpoints through distinct intermediate
 vertices. Ordinary composition counts both matches. To identify each
 match, first split the right relation into individual edges, then apply
 $\delta$ to each.
@@ -427,7 +427,7 @@ $\delta$ to each.
 ```
 
 The point $2$ on $a\Rightarrow d$ counts the two paths.
-The nested relations identify the two witnesses, $b$ and $c$.
+The nested relations identify the two intermediate vertices, $b$ and $c$.
 
 # Lst Poly Bracket
 
