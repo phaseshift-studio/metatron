@@ -3568,6 +3568,18 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
+     * A POLY ITS TYPE REFUSES IS WRITTEN NOWHERE (2027-01-01): refusing {@code refused_pet::[name=>3]@refused_pet_x} leaves
+     * {@code refused_pet_x} empty. The refusal's message once named the value by its base type through tid(), a
+     * construction of its own, which wrote that copy, {@code [name=>3]}, at the value's vid.
+     */
+    @Test
+    @TestData(value = {"rec::T[?[name=>str::T]]@refused_pet"})
+    void testAPolyItsTypeRefusesIsWrittenNowhere() {
+        AbstractMetatronTest.checkCodeRefusal(LOG, "refused_pet::[name=>3]@refused_pet_x", "does not match");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*refused_pet_x", "noobj");
+    }
+
+    /**
      * A TYPE OF SEVERAL NAMES IS STORED UNDER EACH (Marko, 2026-12-26: "int::T@<{c,d}> ... its an integer that has two
      * names. c and d. Thats: int::T@c int::T@d"): a branched vid is a shorthand, each name's type built as that name
      * alone builds it, so no sum is stored as a key. Cleared, a name is declared again by the next declaration under the

@@ -1245,7 +1245,9 @@ public interface Obj
                                 applyNote = "\n" + indent("predicate apply failed on coercion: " + applied, 2);
                             else if (objType.vid().hasPoly())
                                 applyNote = "\n" + indent("predicate apply failed on poly", 2);
-                            else applyNote = "\n" + indent("predicate apply failed on corrupted instset", 2);
+                            // a predicate that passes adds no note: the structure matches and a name or a count does not,
+                            // which the diff below marks (Marko, 2027-01-01, of the note that named a corrupted instset:
+                            // "odd terminology")
                         } catch (final RuntimeException whyless) {
                             applyNote = "\n" + indent("predicate apply failed on re-run: " + whyless.getMessage(), 2);
                         }
