@@ -11,34 +11,31 @@ Read "Terminology Rosetta Stone" in Hindsight bank `coding-agent::metatron`.
 `http://ginger.local:8888/v1/default/banks/coding-agent%3A%3Ametatron/documents/terminology-rosetta-stone-preferred-terms-over-crept-in-lingo-marko-2026-12-21`
 and use its preferred terms in new code and prose.
 
+## Every obj is a function
+
+Read [PlatonicObj.java](src/main/java/studio/phaseshift/metatron/isa/m/type/PlatonicObj.java).
+Every obj has a Java representation `jvm()`, a type reference `tid()`, an optional address `vid()`,
+and a function `apply(lhs)` mapping an obj to an obj. Even a value is a function. In mtron, `1.apply(10)` returns `1`.
+
+When an instruction transforms the same obj, compute the Java result in helpers and call `lhs.jvm(result)`
+once in the instruction body. This preserves the type and anchor. Each intermediate call can check the type
+and write to memory. A fresh `lst(slots)` loses the refinement and anchor. For a new obj or a change of
+type, choose the result type and address according to the instruction's contract.
+
+After `a -> [1,2,3,4]`, `@a.rot(2)` must return `[3,4,1,2]@a` and `*a` must read `[3,4,1,2]`.
+Test the value, `tid()`, `vid()` and subsequent read. Include a refined type so a base type cannot pass by accident.
+
 ## Commands
 
-**Install** the distribution from a fresh directory.
-
-```bash
-curl -fsSL https://metatron.phaseshift.studio/install.sh | bash
-```
-
-**Dev server** — run from the checkout root on a free host with ports 8555 and 8777 available.
-This command recreates the named dev container. Never point it at the live server.
-
-```bash
-bin/metatron-docker dev
-```
-
-**Production build** — package the application JAR from the checkout root.
-
-```bash
-bin/metatron-docker build
-```
+- Install in a fresh directory with `curl -fsSL https://metatron.phaseshift.studio/install.sh | bash`.
+- Run `bin/metatron-docker dev` from the checkout root on a free host with ports 8555 and 8777 available.
+  It recreates the named dev container. Never point it at the live server.
+- Package the production JAR from the checkout root with `bin/metatron-docker build`.
 
 ## Verification gate
 
-**Verify code changes** from the root of your own worktree with one command:
-
-```bash
-./bin/verify --harness <claude|codex|dsh|opencode> --desc "<what the change does>"
-```
+**Verify code changes** from the root of your own worktree with
+`./bin/verify --harness <claude|codex|dsh|opencode> --desc "<what the change does>"`.
 
 It runs `./bin/lint` (spotless:check, checkstyle:check and the portal JavaScript's ESLint), the landing scripts' own
 Python suites, the portal's browser checks when the portal changed ([testing](docs/agents/testing.md)), then the test
