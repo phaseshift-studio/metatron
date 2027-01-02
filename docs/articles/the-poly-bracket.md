@@ -193,6 +193,16 @@ $$
 (I+R)^2 = II + IR + RI + RR \qquad\ne\qquad I + RR.
 $$
 
+Each path through a diagram gives one word. In the corresponding fURI, a branch
+expresses a choice and `/` separates successive slots. The first diagram has four
+paths through two choices. The second has two paths of different lengths.
+
+```mtron_pre
+[NO_OUTPUT] import(/m/strct,strct)
+<{int,real}/{int,real}>.as(pipe_str::T)
+<{int,real/real}>.as(pipe_str::T)
+```
+
 The word $RI$ belongs only to the left side, and $I$ belongs only to the right.
 In mtron, exchanging the brackets on these two lists produces two type errors.
 
