@@ -52,7 +52,7 @@ also bounds type declarations, describes paths, and selects record fibers.
 # Type Poly Bracket
 
 Let $D \preceq A$ denote refinement, including equality. The bracket in `type[A]` bounds
-the collection of admissible declarations to $\{D \mid D \preceq A\}$.
+the set of allowed declarations to $\{D \mid D \preceq A\}$.
 
 In mtron, `1` has type `int::T`. The declaration `int::T` itself has type `type[int]::T`.
 A refinement restricted to positive integers satisfies the same bound.
@@ -82,7 +82,7 @@ rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 A pair, a triple, and a list of arbitrary length differ in the constraints on their slots.
 In mtron, all three have the same list operations. Only the bracket changes.
 
-| Structure | Admissible values | mtron type |
+| Structure | Allowed values | mtron type |
 |---|---|---|
 | Homogeneous list | $A^*$ | `lst[A{*}]::T` |
 | Ordered pair | $A \times B$ | `lst[A,B]::T` |
@@ -142,7 +142,7 @@ lst[int{?},bool{?}]::[true]
 ## Choice and repetition
 
 An observation consists of a URI followed by one or more measurements.
-If each measurement is an integer or a real, the admissible rows form $U(I+R)^+$.
+If each measurement is an integer or a real, the valid rows form $U(I+R)^+$.
 The choice is made independently at each position.
 
 ```mtron_pre
@@ -150,7 +150,7 @@ lst[uri,{int,real}{+}]::[temperature,19.2,20,21.3,18]
 ```
 
 Moving the span inside the choice changes what repeats. In $(I+R)^2$, each of two
-slots admits either type. In $I+R^2$, the choice is between one integer and two reals.
+slots allows either type. In $I+R^2$, the choice is between one integer and two reals.
 
 $$
 (I+R)^2 = II + IR + RI + RR \qquad\ne\qquad I + RR.
@@ -169,7 +169,7 @@ lst[{int,real{2}}]::[3]
 ## Open and closed lists
 
 The polynomial describes the slots consumed by the bracket. Under open-world semantics,
-a bounded final entry leaves the remaining slots unconstrained. Thus $I+RR$ admits
+a bounded final entry leaves the remaining slots unconstrained. Thus $I+RR$ matches
 any list beginning with an integer or with two reals.
 
 The delimiter `]` closes the specification. The delimiter `|]` also closes the list.
@@ -226,17 +226,17 @@ mat3 -> lst[vec3{3}]::T@mat3
 mat3::[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]
 ```
 
-## A language of admissible words
+## A language of lists
 
 With one value per slot, each list spells a word over an alphabet of types.
-Concatenation records the order of slots, addition admits alternatives, and a span
+Concatenation records the order of slots, addition allows alternatives, and a span
 specifies repetition. Distributing a bounded span gives
 
 $$
 A(B^0+B^1+B^2) = A + AB + ABB.
 $$
 
-In mtron, a closed bracket admits exactly these three words.
+In mtron, a closed bracket allows exactly these three words.
 
 ```mtron_pre
 lst[int,str{0,2}|]::[1]
