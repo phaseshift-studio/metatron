@@ -221,6 +221,16 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
     }
 
     @Test
+    void theArgumentBracketUsesTheDomainBinding() {
+        final Inst generic = MInst.instB(PROBE_TID.dom(f("A")).rng(f("A")), lst(T(f("A"))));
+        final Inst bound = Inst.Helper.bindGenerics(jnt(1), generic, MInst.instB(CALL_TID, lst(jnt(2))));
+        assertEquals(List.of(INT_TID), bound.tid().args());
+        assertEquals(INT_TID, bound.tid().dom());
+        assertEquals(INT_TID, bound.tid().rng());
+        assertEquals(List.of(f("A")), generic.tid().args());
+    }
+
+    @Test
     void nestedMultiplicationSuppliesAnInteger() {
         checkCodeParseApply(LOG, "3.plus(mult(2))", "9");
     }

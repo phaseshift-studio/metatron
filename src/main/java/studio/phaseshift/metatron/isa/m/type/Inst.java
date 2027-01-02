@@ -2524,6 +2524,15 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                 if (!lhs.isNoObj()) apiInstTemp = apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
                 apiInstTemp = apiInstTemp.tid(Helper.apiOrUser(apiInstTemp.typeId(), userInst.typeId(), generics));
             }
+            // Bind the bracket from the same variables as the endpoints. A type argument can
+            // carry the variable one level deeper, as in type[B].
+            if (!generics.isEmpty() && apiInstTemp.tid().hasArgs()) {
+                final fURI signature = Lst.Helper.bound(apiInstTemp.tid(), generics);
+                final fURI bound = signature.poly().stream().anyMatch(slot -> slot.contains("["))
+                        ? signature.args(signature.args().stream().map(slot -> Lst.Helper.bound(slot, generics)).toList())
+                        : signature;
+                if (!bound.equals(apiInstTemp.tid())) apiInstTemp = apiInstTemp.tid(bound);
+            }
             LOG.trace("generic specification mapped %s => %s to %s via %s", lhs, userInst, apiInstTemp, apiInst);
             return apiInstTemp;
         }
