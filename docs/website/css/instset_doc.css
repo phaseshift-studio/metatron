@@ -504,8 +504,12 @@ nav.theory-tree li li > a::before {
         top: 1rem;
     }
 
-    nav.theory-tree details[open] > summary::before {
-        content: none;
+    nav.theory-tree summary {
+        pointer-events: auto;
+    }
+
+    nav.theory-tree summary::before {
+        content: "▸";
     }
 
     nav.theory-tree details {

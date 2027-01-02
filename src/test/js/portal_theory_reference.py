@@ -20,6 +20,7 @@ assert re.findall(r'href="../theory/([^"]+)\.html"', tree) == expected
 for page, count, label in [("index", len(expected), "theories"), ("laws", pages["laws.html"].count("<section data-entry"), "laws"),
                            ("types", pages["types.html"].count("<section data-entry"), "types")]:
     assert f'href="../theory/{page}.html">{count} {label}</a>' in overview
+assert "<details open>" in tree, "the hierarchy must also be available without JavaScript"
 targets = defaultdict(set)
 for name, html in pages.items():
     assert "fail::" not in html and not re.search(r"\b(Can I|What can I|How do I)\b", html), name
@@ -90,6 +91,32 @@ checks = {
     """
 }
 with tempfile.TemporaryDirectory() as tmp:
+    # Load the real contents script and styles. The page legend normally hides inactive branches.
+    overview_check = """
+    document.addEventListener("DOMContentLoaded", () => {
+        const tree = document.querySelector(".theory-tree details");
+        const summary = tree.querySelector("summary");
+        if (tree.open !== matchMedia("(min-width: 1400px)").matches) throw Error("initial state");
+        if (getComputedStyle(summary).pointerEvents === "none") throw Error("disabled summary");
+        if (tree.open) summary.click();
+        if (tree.open) throw Error("cannot collapse");
+        summary.click();
+        if (!tree.open || [...tree.querySelectorAll("a")].some(a => !a.getClientRects().length))
+            throw Error("hidden refinement");
+        document.body.textContent = "passed";
+    });
+    """
+    page = Path(tmp) / "overview.html"
+    styles = "".join((SITE / "css" / css).read_text() for css in ("bootstrap.min.css", "metatron.css", "instset_doc.css"))
+    page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
+                    (SITE / "js/metatron.js").read_text() + '</script><body><main' + overview +
+                    '</main><script>' + overview_check + '</script>')
+    for width in (1440, 390):
+        result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
+                                 f"--window-size={width},850", page.as_uri()], capture_output=True, text=True,
+                                timeout=30, check=True)
+        assert "<body>passed</body>" in result.stdout, (width, result.stderr[-1000:])
+
     for name, check in checks.items():
         page = Path(tmp) / (name + ".html")
         page.write_text('<!doctype html><meta charset="utf-8"><body><div class="theory-doc">' +

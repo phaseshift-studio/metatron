@@ -189,7 +189,7 @@ final class TheoryDocGenerator {
                         <a href="../theory/types.html">%d types</a></div>
                 </section>
                 <nav class="legend-index legend-left theory-tree" aria-label="theory hierarchy">
-                    <details><summary>theory hierarchy</summary>%s</details>
+                    <details open><summary>theory hierarchy</summary>%s</details>
                 </nav>
                 """.formatted(this.definitions.size(), this.laws.size(), this.carriers.size(), hierarchy(THEORY_TID, true));
     }
