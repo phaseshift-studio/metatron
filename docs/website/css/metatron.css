@@ -3406,7 +3406,7 @@ main.container:has(> .skill-doc) {
 [data-library="journal"] {
     --collection-tint: #22110a;
     --collection-border: #4d200a;
-    --collection-heading: #762b00;
+    --collection-heading: #b86b36;
     --collection-link: #d3612a;
     --collection: #ee9977;
 }

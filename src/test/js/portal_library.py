@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "diagram-3": ["#181222", "#36244f", "#53327b", "#9a6cd6", "#c3a4ed"],
             flask: ["#031a16", "#003830", "#005348", "#009d8a", "#83ccc3"],
             files: ["#22100d", "#4f1e15", root.getPropertyValue("--mred").trim(), "#d65c47", "#f18179"],
-            "journal-text": ["#22110a", "#4d200a", "#762b00", "#d3612a", "#ee9977"],
+            "journal-text": ["#22110a", "#4d200a", "#b86b36", "#d3612a", "#ee9977"],
             boxes: ["#0b1624", "#0f3054", "#064685", "#3789e4", "#89b8e8"]
         }[collection];
         const sample = document.createElement("span");
