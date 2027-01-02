@@ -46,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * lookup becomes a recursion; the {@code Obj}-keyed rows are built only when this rec is dereferenced, and a Java field
  * cannot be read from the language, which is why the projection exists at all.
  * <p>
- * What these tests assert is that the two views agree: the address answers, a name's row is the homes it may denote,
+ * What these tests assert is that the two views agree: the address responds, a name's row is the homes it may denote,
  * {@code uri{*}}, led by the one {@code big()} gives, and which one that is the precedence at
  * {@code ::instset/precedence} decides (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the
  * individual instruction level").
@@ -61,7 +61,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
     void testTheIndexAnswersAtItsAddress() {
         final Obj table = Machine.read(f("::instset/redirect"));
         assertTrue(table.isRec(), "the name index is an obj: " + table);
-        // `count` is an inst of the core vocabulary, so its short name is in the table, its one home its value
+        // `count` is an inst of the core instruction set, so its short name is in the table, its one home its value
         checkEquality(LOG, uri("/m/inst/count"), table.asRec().at(uri("count")), true);
     }
 
@@ -85,7 +85,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
         final BasicInstSet instset = new BasicInstSet();
         assertFalse(machine.processor().isNoObj(), "an instset's construction keeps the machine's processor: " + machine.processor());
         final Obj table = instset.at(uri(REDIRECT));
-        assertTrue(table.isRec(), "the index answers at its address, minted on dereference: " + table);
+        assertTrue(table.isRec(), "the index responds at its address, minted on dereference: " + table);
         assertFalse(machine.processor().isNoObj(), "and dereferencing it does not write back into the machine: " + machine.processor());
     }
 
@@ -108,7 +108,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
             assertFalse(homes.isEmpty(), "the row for " + name + " holds a home");
             assertEquals(homes.getFirst(), name.big(), "the row for " + name + " leads with what big() gives: " + homes);
         }
-        assertTrue(rows > 100, "the vocabulary is in the table: " + rows + " rows");
+        assertTrue(rows > 100, "the core instruction set is in the table: " + rows + " rows");
     }
 
     /**
@@ -129,17 +129,17 @@ public class RedirectTableTest extends AbstractMetatronTest {
             assertEquals(home, home.small(), "the old home keeps no stale alias");
         } finally {
             Machine.write(f("::instset/redirect/count"), noobj());
-            assertEquals(name, name.big(), "an unbound name denotes nothing, so big() answers the written form");
-            // RESTORE THE VOCABULARY: this row unbinds `count` on purpose, and every other row in the class reads it
+            assertEquals(name, name.big(), "an unbound name denotes nothing, so big() returns the written form");
+            // RESTORE THE NAME: this row unbinds `count` on purpose, and every other row in the class reads it
             Machine.write(f("::instset/redirect/count"), uri(home.toString()));
         }
     }
 
     /**
      * A NAME'S HOMES ARE A FACT, THE ONE IT RESOLVES TO THE PRECEDENCE'S (Marko, 2027-01-01: "the sort order is
-     * determined else where"). With none, a name resolves as it always has (the primary vocabulary's home, then the
+     * determined else where"). With none, a name resolves as it always has (the /m home, then the
      * shortest path, then the text); with one, to its home under the earliest instruction-set URI listed, a home of the
-     * primary vocabulary before any, and as with none where it lists none of them. A row lists the homes in that order,
+     * core instruction set before any, and as with none where it lists none of them. A row lists the homes in that order,
      * however they were written; {@code @::instset/precedence.rot(1)} cycles it; a pushed machine's precedence is its
      * own; and noobj withdraws one.
      */
@@ -166,7 +166,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
             ObjmtronSerializer.parse("@::instset/precedence.rot(1)").apply();
             assertEquals(f("/rt/a/pair"), name.big(), "and cycles it back");
             instset.registerRedirect(name, f("/m/rt/pair"));
-            assertEquals(f("/m/rt/pair"), name.big(), "a home of the primary vocabulary comes before any precedence");
+            assertEquals(f("/m/rt/pair"), name.big(), "a home of the core instruction set comes before any precedence");
             instset.unregisterRedirect(name, f("/m/rt/pair"));
             Machine.write(precedence, lst(uri("/rt/c")));
             assertEquals(f("/rt/a/pair"), name.big(), "a precedence listing none of a name's homes decides nothing");
@@ -257,6 +257,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
             "*::instset/redirect>><rt/two>                      % /rt/x/two          [-- and in the table --]",
             "@::instset/redirect/rt/two.vid()                   % <::instset/redirect/rt/two> [-- read anchored at its row --]",
             "<::instset/redirect/rt/two> -> 5                   % <ERROR>            [-- a name's home is a path --]",
+            "<::instset/redirect/rt/two> -> a/b                 % <ERROR>            [-- an absolute one --]",
+            "<::instset/redirect> -> [rt_whole=>/a/b]           % <ERROR>            [-- written at a name's row, never whole --]",
             "[STATE] <::instset/redirect/rt/three> -> [/rt/y/three,/rt/x/three]",
             "*::instset/redirect/rt/three.count()               % 2                  [-- a name of two homes --]",
             "~::instset/redirect_version -> 0                   % <ERROR>            [-- moved by the names' writes, never written --]",
@@ -268,6 +270,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
             "[STATE] @::instset/precedence.rot(1)",
             "*::instset/precedence                              % [/rt/p,/rt/q]      [-- a second rotation cycles it back --]",
             "<::instset/precedence> -> 5                        % <ERROR>            [-- a precedence is instruction-set URIs --]",
+            "<::instset/precedence> -> [a/b]                    % <ERROR>            [-- absolute ones --]",
+            "*::instset/precedence                              % [/rt/p,/rt/q]      [-- a refused write leaves it as it was --]",
             "[STATE] push(~::rt-pushed::)",
             "*~::instset/redirect_version.?int::T.count()       % 1                  [-- a pushed machine reads the names it resolves --]",
             "*~::instset/redirect/rt/two                        % /rt/x/two          [-- its parent's among them --]",

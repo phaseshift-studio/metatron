@@ -90,7 +90,7 @@ const envelope = (bid, value) => ({_bid: bid, _tid: {uri: bid}, _value: value});
 const NAMES = '*<::instset/redirect>';
 
 /* what the machine writes: its json of an obj (rows.csv) and its layout of one (pretty.csv); and a names table in the
-   shape *<::instset/redirect> answers (a rec, name => home), built here from the names the rows are written with
+   structure *<::instset/redirect> returns (a rec, name => home), built here from the names the rows are written with
    (redirect.csv, which LosslessJsonRowsTest holds to the machine's table) */
 const MACHINE = new Map(sharedRows('lossless_json/rows.csv'));
 const LAID_OUT = new Map(sharedRows('lossless_json/pretty.csv').map(([json, pretty]) => [json, pretty.replaceAll('\\n', '\n')]));

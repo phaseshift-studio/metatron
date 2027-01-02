@@ -101,7 +101,7 @@ public interface Memory extends Space, Component, Closeable {
     }
 
     /**
-     * MEMORY NEVER RENAMES AN ADDRESS: a short name is the machine's vocabulary's to place (Marko, 2027-01-01: the names
+     * MEMORY NEVER RENAMES AN ADDRESS: a short name is the machine's instruction set's to resolve (Marko, 2027-01-01: the names
      * are {@code ::instset/redirect}, {@code InstSet#big}), so the address a memory is handed is the one it routes.
      */
     @Override

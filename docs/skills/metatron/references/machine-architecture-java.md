@@ -60,6 +60,8 @@ isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reac
 isa/mach/type/network/NetworkSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
 isa/mach/type/machine/BasicInstSet.java     ← one machine's ISA LEVEL: own structure over its imports, over the
                                         enclosing machine's (via `previous`)
+isa/mach/type/instset/RedirectTable.java    ← one level's short names (name → homes, home → name), read by
+                                        BasicInstSet's big()/small() and projected at ::instset/redirect
 isa/mach/type/compiler/…                     ← Compiler impls + parser/rewriter/resolver/typer stages
 isa/m/type/parser/Parser.java                ← the parse-stage contract (the language seam) + Parser.Helper.toCode
 isa/mach/type/processor/…                    ← Processor impls + Monad/MonadProcessor/SwarmProcessor + monads
@@ -73,7 +75,7 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 |-----------|---------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Memory    | `Space, Component, Closeable`                     | relative bindings (names) + absolute index of DATA spaces (no ISAs; its lookup weighs the instset's libraries)                    | accumulates (`MemoryUnion`)                                                                                                                                      |
 | Network   | `Addressable, Component.Prefix, Closeable`        | this frame's peers `service → peer::T` + the root-shared roster and names (`~::net/prefix`), `own`/`isPeer`, supervision of links | a level of its own (`NetworkUnion`): knowledge (the roster at `::net/roster`) is shared, reach (`peer`) is never inherited, and a pop hangs up the frame's dials |
-| InstSet   | `Space, Component.Prefix` (via `AbstractInstSet`) | the vocabulary: types/insts/rewrites/sugars and their short names (`::instset/redirect`); `import` lands here                     | accumulates — `BasicInstSet` is own structure over its imports over the enclosing machine's ISA; membership in the rec under `reference`                         |
+| InstSet   | `Space, Component.Prefix` (via `AbstractInstSet`) | types, insts, rewrites, sugars and their short names (`::instset/redirect`); `import` is received here                            | accumulates — `BasicInstSet` is own structure over its imports over the enclosing machine's ISA; membership in the rec under `reference`                         |
 | Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                               | constructive (inherited/replaced)                                                                                                                                |
 | Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                     | constructive                                                                                                                                                     |
 
@@ -97,9 +99,9 @@ own from the push. Compare versions for equality. mtron reads one through the `v
 `unregisterPrefix` (declare and withdraw *here*), and `alignPrefix` (resolve a spelling, nearest declaration winning).
 `Component.Prefix.Helper` builds the effective view over any implementation — `effectivePrefix`, `effectivePrefixes`,
 `inheritedPrefix` — so a network's authorities (`//ginger` → an origin) and an ISA's scheme aliases (`math:cos`) are
-managed by the same walk. `AbstractMetatronTest.testParentalChildPrefix` runs that contract against every
+managed by the same traversal. `AbstractMetatronTest.testParentalChildPrefix` runs that contract against every
 implementation, so a new prefixed component adds one line to `PrefixParentalTest`. `alignPrefix` is the resolution arm
-each component already owned (network: a name → origin; ISA: a scheme → vid) — the contract only gives it one spelling.
+each component already owned (network: a name → origin; ISA: a scheme → vid) — the contract only gives it one written form.
 A short name (`cos` → `/m/inst/cos`) is no prefix: each `BasicInstSet` level keeps its own `RedirectTable` over its
 enclosing machine's, exposed at `::instset/redirect`, and `::instset/precedence` chooses among a name's homes.
 
@@ -118,7 +120,8 @@ One accessor per component, and it returns the component — this machine's own 
 
 `AbstractMachine` memoizes the three accumulating components in `resolvedMemory` / `resolvedNetwork` /
 `resolvedInstSet`, so the read path sees a field read — and that field is also what breaks the
-`atDirect(uri(MEM))` → `MObj.<init>` → `fURI.big()` → `memory()` cycle.
+`atDirect(uri(INSTSET))` → `MObj.<init>` → `fURI.big()` → `instset()` cycle (the short names are the instset's;
+until 2027-01-01 `fURI.big()` asked `memory()`, and the cycle ran through it).
 
 **Why it is shaped this way: the read path must never allocate.** Materializing a component constructs an `Obj`, whose
 type check reads through the machine, which lands back in `read()`. That one constraint is what the memo fields and
@@ -594,9 +597,9 @@ in the read path:
   `Machine.Helper.READING_INSTRUCTION_MEMORY`, because answering a schema query resolves the pattern's dom/rng types
   and resolving a type is itself a read — without the guard the hop re-entered itself until the stack died (measured:
   seven `StackOverflowError`s in `MachPushTest`). A read made *from inside* an ISA read is a data read.
-* **A short name is placed by the machine's instset.** An ISA's tables are keyed by the full address, so the instset
+* **A short name is resolved by the machine's instset.** An ISA's tables are keyed by the full address, so the instset
   read asks `Machine.current().instset().big(pattern)` to turn `plus` into `/m/inst/plus` first. The short names are
-  kept with the vocabulary whose imports register them; data memory renames no address.
+  kept with the instruction sets whose imports register them; data memory renames no address.
 * **`push()` gives the child its own rec and its own component levels.** `clone(null, …)` keeps the child's own map —
   while the map was shared, an address read of a slot (`*</xyz/instset`) reported the *enclosing* machine's component
   while the accessor reported the child's: the same slot disagreeing with itself. The child's memory is

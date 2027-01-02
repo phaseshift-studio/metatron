@@ -251,7 +251,7 @@ function idOf(parts, redirect, named) {
     return id;
 }
 
-/* THE MACHINE'S NAMES — what *<::instset/redirect> answers, name => home (or the homes a name denotes, the one it
+/* THE MACHINE'S NAMES — what *<::instset/redirect> returns, name => home (or the homes a name denotes, the one it
    resolves to first), decoded — as the function InstSet.small(id) is: a full path to the short name the machine writes
    it by, the base path looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name
    covers is written as it is. Its big() is the other way, InstSet.big(id): a name to the home it stands for, the first

@@ -1,5 +1,5 @@
 # A NAME WITH SEVERAL HOMES: the name % the home the machine reads it as (InstSet.big(name)) % its homes, in the
-# order *<::instset/redirect> answers them, the one it reads as first. Written from the machine's table.
+# order *<::instset/redirect> returns them, the one it reads as first. Written from the machine's table.
 #   Java: LosslessJsonRowsTest holds each row to the machine's table and to InstSet.big(name)
 #   JS:   mtron_obj_test.js reads the name through redirectOf(table).big, as the page's layout writes a vid
 discovery % /m/web/discovery % /m/web/discovery /m/mach/component/network/discovery

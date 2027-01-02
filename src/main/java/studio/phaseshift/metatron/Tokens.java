@@ -458,13 +458,13 @@ public final class Tokens {
     public static final String REDIRECT = "redirect";
 
     /**
-     * the name index's VERSION COUNTER, answered beside it ({@code ::instset/redirect_version}): every write to the names
+     * the name index's VERSION COUNTER, returned beside it ({@code ::instset/redirect_version}): every write to the names
      * a machine resolves moves it, so a reader holding a copy of the table compares it to know the copy is stale
      */
     public static final String REDIRECT_VERSION = "redirect_version";
 
     /**
-     * the vocabularies a short name of several homes prefers, in order ({@code ::instset/precedence}): instruction-set
+     * the instruction sets a short name of several homes prefers, in order ({@code ::instset/precedence}): instruction-set
      * URIs, so a name resolves to its home under the first of them that holds one (Marko, 2027-01-01: "the precedence is
      * at the instset URI level")
      */

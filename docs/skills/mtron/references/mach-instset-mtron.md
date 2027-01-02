@@ -74,14 +74,14 @@ compiled under hold ([compiler](compiler-mtron.md)).
 
 Three tables of names, two of them the instset's, resolve by one rule: the nearest declaration wins.
 
-| table              | a name denotes                       | example                                   |
-|--------------------|--------------------------------------|-------------------------------------------|
-| `instset/prefix`   | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
-| `instset/redirect` | a path (a short name)                | `cos` → `/m/inst/cos`                     |
-| `net/prefix`       | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
+| table              | a name denotes                               | example                                   |
+|--------------------|----------------------------------------------|-------------------------------------------|
+| `instset/prefix`   | a scheme alias for an instruction set's root | `math:cos` → `/m/math/inst/cos`           |
+| `instset/redirect` | a path (a short name)                        | `cos` → `/m/inst/cos`                     |
+| `net/prefix`       | an authority                                 | `//ginger/a` → `ws://ginger.local:8555/a` |
 
-A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, so
-what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
+A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, the
+short names' at a name's row (`~::instset/redirect/<name>`), never the whole table. A declaration shadows an enclosing one until `pop`. An address carrying a
 host is aligned against the network's names, a scheme-less address against the instset's prefixes, and the instset's
 short names are consulted by its resolver; the three slots are disjoint, so the order is unobservable.
 
@@ -91,8 +91,8 @@ their types alike (modern's and crew's `person/prop`) give the name two homes. T
 or a lst of uris, and `-> noobj` unbinds the name.
 
 Which home a name resolves to is a precedence of instruction sets, not of names. `~::instset/precedence` is a lst of
-instruction-set URIs, and a name resolves to its home under the first one listed, a home of the primary vocabulary
-(`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
+instruction-set URIs, and a name resolves to its home under the first one listed, a home of the core instruction
+set (`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
 `@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a name's homes, or no level writes
 one, the name resolves as it always has: the `/m` home first, then the shortest path, then the text. A pushed machine
 reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own. `~::instset/redirect_version`
@@ -149,8 +149,9 @@ $\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family
 and a domain ranks its candidates over the whole union (an exact range first, then distance along the refinement path,
 on the domain and then the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's
 own `as?uri<=uri`, which datetime's path admits, is outranked and not answered. A patterned name (`*/m/inst/+?dom=int`)
-reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by data memory
-(`plus` → `/m/inst/plus`), after which instruction memory answers the address.
+reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by the machine's
+instset (`plus` → `/m/inst/plus`, its short names at `::instset/redirect`), after which instruction memory responds at the
+address.
 
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->
 <img src="../assets/mach-instset.png" alt="one machine, two memories, one read, drawn as two boxes headed by their types, memory::T and instset::T. An instruction set joins the machine twice: the machine::T vertex sends membership (solid) into instset::T and registration (dashed) into memory::T. memory::T does two things, one row each — a value at an address (/usr/marko/age, value, 29) and a route (the name plus, route, the address /m/inst/plus) — and a dotted line carries that same address across the gap into instset::T. There the query ?nat<=nat admits the int contract (drawn solid) while the address's other candidates, real and str, sit dotted inside a group bracket labeled off nat's path, because the query's domain only reaches down nat's path. Beneath both boxes one read runs — mtron's *id, then network, then memory, then instset (on a miss) — with dotted lines tying each hop to the box it asks." width="100%" style="margin:0.3em 0 0 0"/>
@@ -564,8 +565,8 @@ opaque pointer to that child's space. An address below a child is handed down th
 and a write fails.
 
 A read of an address $a$ answers the first non-empty of $\mathrm{network}(a)$, $\mathrm{memory}(a)$ and
-$\mathrm{instset}(a)$: the network answers an address carrying an authority a peer declared. Data memory routes names to
-addresses, and instruction memory answers addresses. A read made while answering an instset read (resolving a pattern's
+$\mathrm{instset}(a)$: the network answers an address carrying an authority a peer declared. The instset's short names
+resolve a name to its address, and instruction memory responds at addresses. A read made while answering an instset read (resolving a pattern's
 dom/rng types) is a data read, so instruction memory is not re-entered.
 
 ## network

@@ -41,14 +41,15 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * ONE LEVEL'S SHORT NAMES (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"): each name to the homes
  * it may denote ({@code fURI.big()}), and each home to the name it is written by ({@code fURI.small()}). An instruction
  * set registers the names of its instructions and types as it is set up (AbstractInstSet), into the level of the machine
- * that imports it, so a machine's instruction set holds the names its vocabulary is read by ({@link BasicInstSet#big}).
+ * that imports it, so a machine's instruction set holds the names its instructions and types are read by
+ * ({@link BasicInstSet#big}).
  * <p>
  * A NAME'S HOMES ARE A FACT, THE ONE IT RESOLVES TO A POLICY. Two schemas that name their types alike (modern's and
  * crew's {@code person/prop}) give a name two homes; which one it resolves to is the asking level's precedence (Marko,
  * 2027-01-01: "the precedence is at the instset URI level, NOT the individual instruction level",
- * {@link BasicInstSet#precedence}): the home under the first instruction-set URI it lists, the primary vocabulary's
- * ({@code /m}) before any, and where the precedence decides nothing, the primary vocabulary's home, then the shortest
- * path, then the text, as a name has always resolved.
+ * {@link BasicInstSet#precedence}): the home under the first instruction-set URI it lists, the core instruction set's
+ * ({@code /m}) before any, and where the precedence decides nothing, the /m home, then the shortest path, then the
+ * text, as a name has always resolved.
  * <p>
  * The keys are raw fURIs, never objs: {@code big()} is asked from inside MObj's constructor, so a table keyed by obj
  * would build an obj to look itself up ({@link NameIndexRec} is the obj view, built on a read).
@@ -58,7 +59,7 @@ final class RedirectTable {
     private static final GraphittyLogger LOG = Graphitty.log(RedirectTable.class);
 
     /**
-     * THE ORDER A NAME'S HOMES ARE KEPT IN, the one it resolves by where no precedence decides: the primary vocabulary's
+     * THE ORDER A NAME'S HOMES ARE KEPT IN, the one it resolves by where no precedence decides: the core instruction set's
      * ({@code /m}) first, then the shortest path, then the text, so same-length homes coexist (a comparator that stopped
      * at the length would take two of them for one).
      */
@@ -80,9 +81,9 @@ final class RedirectTable {
 
     /**
      * A HOME FOR A NAME. A second home for a name is reported, unless a prefix binds one of them, as the import then
-     * names its own.
+     * names its own. Registration and a rewrite of a name's homes are serialized, so neither drops the other's home.
      */
-    void register(final fURI small, final fURI big, final Predicate<fURI> prefixed) {
+    synchronized void register(final fURI small, final fURI big, final Predicate<fURI> prefixed) {
         if (big.isRelative())
             return;
         final fURI home = big.basePath();
@@ -96,7 +97,8 @@ final class RedirectTable {
             list.add(position(list, home), home);
             return list;
         });
-        this.names.put(big, small);
+        // the home's path names it, as resolve() looks it up: a written form's query or coefficient is no part of it
+        this.names.put(home, small);
         this.version.incrementAndGet();
     }
 
@@ -108,7 +110,7 @@ final class RedirectTable {
     }
 
     /** A home a name no longer denotes; a name left with none is no name. */
-    void unregister(final fURI small, final fURI big) {
+    synchronized void unregister(final fURI small, final fURI big) {
         if (big.isRelative())
             return;
         final fURI home = big.basePath();
@@ -116,7 +118,7 @@ final class RedirectTable {
             held.remove(home);
             return held.isEmpty() ? null : held;
         });
-        this.names.remove(big);
+        this.names.remove(home);
         this.version.incrementAndGet();
     }
 
@@ -154,7 +156,7 @@ final class RedirectTable {
     /**
      * A WRITTEN FORM RESOLVED AT THIS LEVEL: a name to the home the precedence gives it ({@code big}), else a home to its
      * name, the base path looked up and the rest of the written form carried over (its coefficient, query and span), its
-     * poly's parts, its domain and its range resolved alike. A form this level names nothing of is answered as written.
+     * poly's parts, its domain and its range resolved alike. A form this level names nothing of is returned as written.
      */
     fURI resolve(final fURI furi, final boolean big, final List<fURI> precedence) {
         if (!furi.hasPoly() && furi.isGeneric())
@@ -178,7 +180,7 @@ final class RedirectTable {
 
     /**
      * THE HOME A PRECEDENCE GIVES a name of these homes: the one under the earliest instruction-set URI it lists, a home
-     * of the primary vocabulary before any; among homes it ranks alike, the first in {@link #ORDER}. Null for none.
+     * of the core instruction set before any; among homes it ranks alike, the first in {@link #ORDER}. Null for none.
      */
     static fURI first(final List<fURI> homes, final List<fURI> precedence) {
         fURI first = null;

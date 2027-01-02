@@ -20,11 +20,8 @@ package studio.phaseshift.metatron.isa.m.web.space;
 
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Str;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.mcpServer;
@@ -39,9 +36,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_SERVER_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * Transport-agnostic base for the metatron-native MCP server.
@@ -152,6 +147,10 @@ public abstract class AbstractMcpMtronHandlerTest extends AbstractMcpHandlerTest
         final String text = contentList.asLst().at(0).asRec().at(uri(TEXT)).toCleanString();
         assertTrue(text.contains("vid"), "machine_info text should include vid");
         assertTrue(text.contains("spaces"), "machine_info text should include spaces");
+        // the name index counts the machine's short names, ::instset/redirect's rows, and lists a name of several homes
+        final java.util.regex.Matcher rows = java.util.regex.Pattern.compile("\"rows\"\\s*:\\s*(\\d+)").matcher(text);
+        assertTrue(rows.find() && Integer.parseInt(rows.group(1)) > 100, "machine_info counts the machine's short names: " + text);
+        assertTrue(text.matches("(?s).*\"ambiguous\"\\s*:\\s*\\[[^]]*\"stdout\".*"), "stdout names two homes: " + text);
     }
 
     @Test

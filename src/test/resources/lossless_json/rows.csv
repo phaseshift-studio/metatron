@@ -1,10 +1,10 @@
 # THE LOSSLESS FORM (application/x-mtron+json): one obj per row, as the machine writes it.
-#   columns: the obj's x-mtron spelling % its x-mtron+json, both exactly as the machine writes them
-#   Java: studio.phaseshift.metatron.isa.m.web.parser.LosslessJsonRowsTest (@CsvFileSource): the spelling parsed is
-#         written as the json, and the json read is written as the spelling
+#   columns: the obj's x-mtron written form % its x-mtron+json, both exactly as the machine writes them
+#   Java: studio.phaseshift.metatron.isa.m.web.parser.LosslessJsonRowsTest (@CsvFileSource): the written form parsed is
+#         written as the json, and the json read is written as the written form
 #   JS:   docs/website/js/test/mtron_obj_test.js: fromJSON(json) builds the obj the text parser builds from the
-#         spelling, named through redirect.csv (the machine's ::instset/redirect rows the names here use), and the page
-#         writes that obj as the spelling
+#         written form, named through redirect.csv (the machine's ::instset/redirect rows the names here use), and the page
+#         writes that obj as the written form
 # The rows were written by ObjJSONSerializer.single() and ObjmtronSerializer.single(). A change to either side's
 # reading or writing of one of these objs breaks the suite of the side that changed.
 5 % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":5}

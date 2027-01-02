@@ -214,7 +214,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             return jnt(this.namesVersion());
         if (!address.startsWith(REDIRECT_ROW))
             return null;
-        final List<fURI> homes = this.homes(f(address.substring(REDIRECT_ROW.length())));
+        final List<fURI> homes = this.homes(key.uriValue().pretract(1));
         return homes.isEmpty() ? noobj() : NameIndexRec.row(RedirectTable.ordered(homes, this.precedence()));
     }
 
@@ -263,14 +263,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * THE PRECEDENCE OF VOCABULARIES (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the individual
+     * THE PRECEDENCE OF INSTRUCTION SETS (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the individual
      * instruction level"): the instruction-set URIs a name of several homes prefers, in order, so two imported schemas
      * that name their types alike ({@code /tp3/modern} and {@code /tp3/crew} both name V, E, person and person/prop)
      * resolve to the first listed that holds one, {@code @::instset/precedence.rot(1)} cycling them. This level's, else
      * its enclosing machine's; none where no level writes one, and a name then resolves as it always has
-     * ({@link RedirectTable}: the primary vocabulary's home, then the shortest path, then the text).
+     * ({@link RedirectTable}: the /m home, then the shortest path, then the text).
      */
-    public List<fURI> precedence() {
+    private List<fURI> precedence() {
         final List<fURI> own = this.precedence;
         if (null != own)
             return own;
@@ -291,13 +291,15 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
                 ? null
                 : List.copyOf(written.stream().map(root -> root.uriValue().basePath()).distinct().toList());
         this.precedenceVersion.incrementAndGet();
+        // ... and once more with the precedence written: a compile made while it changed was kept under the first bump
+        this.isaChanged();
         return roots;
     }
 
     /**
      * A SHORT NAME'S HOME, as this level's precedence chooses among a name's homes: this level's names, else its
-     * enclosing machine's, as a frame's imports name their own (a level that names the written form answers it; one that
-     * names nothing of it echoes it), the precedence the asking level's all the way up.
+     * enclosing machine's, as a frame's imports name their own (a level that names the written form returns its home; one
+     * that names nothing of it returns it as written), the precedence the asking level's all the way up.
      */
     @Override
     public fURI big(final fURI vid) {
@@ -336,11 +338,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     @Override
     public void registerRedirect(final fURI small, final fURI big) {
         this.redirects.register(small, big, this::hasPrefixFor);
+        // a name given a home may resolve to another, so a code compiled with its old one is compiled again
+        this.isaChanged();
     }
 
     @Override
     public void unregisterRedirect(final fURI small, final fURI big) {
         this.redirects.unregister(small, big);
+        this.isaChanged();
     }
 
     /**
@@ -354,6 +359,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         // a name resolves to another home from now on, so a code compiled with its old one is compiled again
         this.isaChanged();
         this.redirects.rewrite(name, written.stream().map(Obj::uriValue).toList());
+        // ... and once more with the homes written: a compile made while they changed was kept under the first bump
+        this.isaChanged();
         return homes;
     }
 
@@ -609,7 +616,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             this.gather(pattern, candidates, seen, visiting, declared);
             // A SHORT NAME IS AN ADDRESS IN DISGUISE. The machine's short names (::instset/redirect) are what turn
             // `plus` into `/m/inst/plus`, and an ISA's tables are keyed by the FULL address — so asking only the
-            // pattern as written answered full names and nothing else. Ask the routed written form too (identity dedupe
+            // pattern as written returned full names and nothing else. Ask the routed written form too (identity dedupe
             // collapses the overlap), by the current machine's names, which hold the frame's own imports
             final fURI routed = Machine.current().instset().big(pattern);
             if (!routed.equals(pattern)) this.gather(routed, candidates, seen, visiting, declared);
@@ -677,7 +684,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         if (1 == segments.size() && PRECEDENCE.equals(segments.getFirst()))
             return this.precedence(obj);
         if (segments.size() >= 2 && REDIRECT.equals(segments.getFirst()))
-            return this.redirect(f(String.join("/", segments.subList(1, segments.size()))), obj);
+            return this.redirect(vid.pretract(1), obj);
         if (2 != segments.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(segments.getFirst()))
             throw MTronException.of("instset mutation via rewrite, inst, type, const, redirect or precedence declaration: %s", vid);
         final String table = segments.getFirst();

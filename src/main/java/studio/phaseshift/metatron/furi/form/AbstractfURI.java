@@ -297,7 +297,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public boolean isGeneric() {
-        // Consulted first thing on every BasicMemory.redirect (the big()/small() hot path) and pure in the path, so
+        // Consulted first thing on every RedirectTable.resolve (the big()/small() hot path) and pure in the path, so
         // the character scan is done once per uri rather than once per clone.
         final Boolean cached = this.generic;
         if (null != cached)
@@ -434,7 +434,7 @@ public abstract class AbstractfURI implements fURI {
     @Override
     public fURI p(final cInt point) {
         // A uri is immutable, so re-applying the point it already carries is the identity — returning `this`
-        // instead of a fresh equal copy is what keeps BasicMemory.redirect allocation-free on an unrouted address.
+        // instead of a fresh equal copy is what keeps RedirectTable.resolve allocation-free on an address no name holds.
         if (Objects.equals(this.p(), point))
             return this;
         return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), point, this.poly(), this.qMap(), this.templates());
@@ -646,7 +646,7 @@ public abstract class AbstractfURI implements fURI {
         // survive). Writing it as the composition is what ENFORCES that relationship instead of leaving it to a
         // hand-built fURI.of(...) that happens to agree today: add another lesser and basePath must take it, or a
         // lesser's contract changes and basePath follows.
-        // Pure in this instance's own fields, and hit twice per BasicMemory.redirect (once per routing table), so it
+        // Pure in this instance's own fields, and hit on every RedirectTable.resolve (once per machine level), so it
         // is derived once. The derived uri is a different object, so no recursion back into this slot.
         final fURI cached = this.base;
         if (null != cached)
@@ -1523,7 +1523,7 @@ public abstract class AbstractfURI implements fURI {
     @Override
     public String toString() {
         // Rendering is pure and this is on every string-keyed path (logging, serialization, f(uri.toString()) in
-        // BasicMemory.redirect's poly branch), so it is built once per uri.
+        // RedirectTable.resolve's poly branch), so it is built once per uri.
         final String cached = this.string;
         if (null != cached)
             return cached;

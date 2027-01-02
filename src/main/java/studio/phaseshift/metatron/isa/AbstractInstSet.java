@@ -210,7 +210,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * THE MAPPING IS THE EFFECTIVE TABLE'S: the same parental traversal the network's names use, so a frame that binds
      * nothing still resolves the root's shorthand and its own row shadows it. The PREFIX supplies the ROOT; the
      * short name is then PLACED inside that vocabulary, because {@code cos} lives at {@code /m/math/inst/cos}, not
-     * {@code /m/math/cos}, and only the machine's short names know where ({@link InstSet#redirects}). The mapping and the placement are the two
+     * {@code /m/math/cos}, and only the machine's short names know where ({@link InstSet#redirects}). The mapping and the resolution are the two
      * phases of the one resolver ({@link Component.Prefix.Helper#align(Machine, fURI)}).
      * <p>
      * The table value supplies only the root (or the placed home): the COEFFICIENT, POLY and QUERY are the caller's

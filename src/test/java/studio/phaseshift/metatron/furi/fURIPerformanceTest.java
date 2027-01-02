@@ -210,7 +210,7 @@ public class fURIPerformanceTest extends AbstractMetatronTest {
 
     /**
      * Re-applying a component a uri already carries is the identity, so the component mutators return {@code this}.
-     * That is what lets {@code BasicMemory.redirect} skip two allocations per unrouted address — and it must not
+     * That is what lets {@code RedirectTable.resolve} skip two allocations per address no name holds — and it must not
      * change the content either way.
      */
     @Test

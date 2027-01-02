@@ -112,7 +112,7 @@ public interface InstSet extends Space, Component.Prefix {
                         // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
                         // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
                         uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE),
-                        // THE SHORT NAMES, their version counter and the precedence among a name's homes: answered by a
+                        // THE SHORT NAMES, their version counter and the precedence among a name's homes: returned by a
                         // machine's level, as its prefixes are, and never stored in the rec
                         uri(REDIRECT).maybe().asUri(), REC_TYPE, uri(REDIRECT_VERSION).maybe().asUri(), INT_TYPE,
                         uri(PRECEDENCE).maybe().asUri(), LST_TYPE)).constructor(arg -> declare(arg.asRec()))
@@ -255,7 +255,7 @@ public interface InstSet extends Space, Component.Prefix {
      * coefficient-one form — the caller decides whether that is "unchanged" (see {@code Machine.Helper.align}).
      * <p>
      * The prefix supplies the ROOT only: the short name inside it ({@code cos} in {@code math:cos}) is the short-name
-     * table's to place ({@link #redirects}), which is why the two tables compose rather than compete.
+     * table's to resolve ({@link #redirects}), which is why the two tables compose rather than compete.
      *
      * @param vid the address as written
      * @return the aligned address, or {@code vid}'s coefficient-one form when no prefix holds its scheme
@@ -295,7 +295,7 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * A SHORT NAME'S HOME ({@code fURI.big()}): {@code count} to {@code /m/inst/count}, the written form as it is where no
-     * name of the machine's vocabulary covers it. The names are the machine's instruction set's (Marko, 2027-01-01:
+     * name of the machine's instruction set covers it. The names are the machine's instruction set's (Marko, 2027-01-01:
      * {@code ::instset/redirect}, which its imports register), so an instruction set that is no machine's level names
      * nothing.
      */
@@ -315,7 +315,7 @@ public interface InstSet extends Space, Component.Prefix {
      * THE CANDIDATE PATHS a short name may denote, this level's before its enclosing machine's: the whole list the
      * precedence chooses {@link #big}'s winner from. A prefix resolver knows the ROOT its name must resolve under
      * ({@code math:cos} must stay under {@code /m/math}), so "which of these homes lives there" is the question it asks,
-     * and {@code big}'s winner may belong to another vocabulary entirely.
+     * and {@code big}'s winner may belong to another instruction set entirely.
      *
      * @param small the short name as written
      * @return the full paths that name may denote; empty when it denotes none

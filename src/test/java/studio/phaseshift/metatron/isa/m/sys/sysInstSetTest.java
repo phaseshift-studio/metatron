@@ -20,6 +20,8 @@ package studio.phaseshift.metatron.isa.m.sys;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
@@ -54,6 +56,21 @@ public class sysInstSetTest extends AbstractInstSetTest {
                 uri(PATTERN), uri("test:#"),
                 uri(ROUTE), rec(uri("test:"), uri("src/test/resources/isa/sys/space/sys"))
         ), f("::mem/space/test/fs"));
+    }
+
+    /**
+     * A URI'S FORMS ARE THE MACHINE'S SHORT NAMES (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"):
+     * redirect() returns a uri's short and long forms as the machine's instruction set names them, whichever is written,
+     * and a name no instruction set holds as it is written.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "redirect(count)         % [short=>count,long=>/m/inst/count]",
+            "redirect(/m/inst/count) % [short=>count,long=>/m/inst/count]",
+            "redirect(rt_unknown)    % [short=>rt_unknown,long=>rt_unknown]",
+    }, delimiter = '%')
+    void testRedirectReturnsTheMachinesShortNames(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
     @Test

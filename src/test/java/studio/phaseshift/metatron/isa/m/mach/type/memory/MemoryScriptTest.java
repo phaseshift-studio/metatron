@@ -29,7 +29,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * <p>
  * The memory is the machine's ADDRESS SPACE, and its structure must say so: {@code ~::mem} answers the memory space
  * itself, carrying its configuration; its index of mounted spaces is {@code ~::mem/space} (a mount at
- * {@code ~::mem/space/dev} is read back there); and a processor attached after boot at {@code ~::mem/q} answers at the
+ * {@code ~::mem/space/dev} is read back there); and a processor attached after boot at {@code ~::mem/q} responds at the
  * branch. Its short names are the instruction set's ({@code ~::instset/redirect}, RedirectTableTest).
  * <p>
  * {@code BasicMemory} does not satisfy this yet — it is a rec beside a private index map — so these scripts state
