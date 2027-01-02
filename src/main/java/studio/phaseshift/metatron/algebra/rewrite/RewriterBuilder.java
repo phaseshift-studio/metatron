@@ -97,7 +97,7 @@ public class RewriterBuilder extends MRec {
     }
 
     public boolean allow(final Inst rewrite) {
-        return this.allow.stream().anyMatch(id -> rewrite.tid().test(id)) && this.disallow.stream().noneMatch(id -> rewrite.tid().test(id));
+        return this.allow.stream().anyMatch(id -> Inst.Helper.matchesSignature(rewrite.tid(), id)) && this.disallow.stream().noneMatch(id -> Inst.Helper.matchesSignature(rewrite.tid(), id));
     }
 
 

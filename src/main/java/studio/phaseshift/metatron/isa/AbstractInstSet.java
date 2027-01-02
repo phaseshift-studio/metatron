@@ -545,7 +545,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         if (null != rewrite) return rewrite.tid();
         // instructions — keyed by basePath
         final Set<Inst> insts = INST_TABLE.get(vid.basePath());
-        if (null != insts) for (final Inst inst : insts) if (matchesSignature(inst.tid(), vid)) return inst.tid();
+        if (null != insts) for (final Inst inst : insts) if (Inst.Helper.matchesSignature(inst.tid(), vid)) return inst.tid();
         return null;
     }
 
@@ -656,17 +656,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         return answer;
     }
 
-    /** An operation name selects all its signatures. An explicit bracket selects a contract. */
-    private static boolean matchesSignature(final fURI signature, final fURI pattern) {
-        return (pattern.hasPoly() ? signature : signature.polyLess()).test(pattern);
-    }
-
     private static Obj readTable(final Map<fURI, ? extends Obj> table, final fURI pattern, final Function<fURI, Uri> key) {
         final fURI node = pattern.asNode();
         final List<Map.Entry<fURI, Obj>> matches = new ArrayList<>();
         // synchronizedMap.forEach holds the table lock. Build rels after releasing it: constructing an obj can resolve a type.
         table.forEach((address, value) -> {
-            if (null != address && (value.isObjInst() ? matchesSignature(address, node) : address.test(node)))
+            if (null != address && (value.isObjInst() ? Inst.Helper.matchesSignature(address, node) : address.test(node)))
                 matches.add(Map.entry(address, value));
         });
         return objs(matches.stream().map(match -> pattern.isNode() ? match.getValue() : rel(key.apply(match.getKey()), match.getValue())));
@@ -762,10 +757,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     // under the table's lock: a registration that replaces swaps the operation's set (addInstruction),
                     // and a delete from the set it swapped out would be lost
                     INST_TABLE.computeIfPresent(vid.basePath(), (operation, insts) -> {
-                        insts.removeIf(i -> matchesSignature(i.tid(), vid));
+                        insts.removeIf(i -> Inst.Helper.matchesSignature(i.tid(), vid));
                         return insts;
                     });
-                    REWRITE_TABLE.keySet().removeIf(tid -> matchesSignature(tid, vid));
+                    REWRITE_TABLE.keySet().removeIf(tid -> Inst.Helper.matchesSignature(tid, vid));
                     // a type or const is keyed by its vid, as a rewrite is by its tid, so a
                     // noobj at that vid clears it too — without this, deleting a type an
                     // instruction set declared left its table entry behind and every read

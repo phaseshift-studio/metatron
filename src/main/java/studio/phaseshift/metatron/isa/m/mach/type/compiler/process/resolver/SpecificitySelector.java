@@ -160,7 +160,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         // a cast names its target type in its own argument, and the binder rebinds the resolved
         // contract's rng to exactly that type. This fast path serves only calls that name no type;
         // a cast falls through and is resolved, scored and rebound by the general path.
-        if (userInst.tid().big().test(AS_INST_TID) && !userInst.args().elements().anyMatch(Obj::isType)) {
+        if (userInst.tid().polyLess().big().test(AS_INST_TID) && !userInst.args().elements().anyMatch(Obj::isType)) {
             final List<Obj> result = Machine.read(AS_INST_TID
                                                           .dom(Obj.Helper.specificTypeId(userInst.hasDom() ? userInst.dom() : lhs))
                                                           .rng(Obj.Helper.specificTypeId(userInst.arg(0)))).stream().toList();

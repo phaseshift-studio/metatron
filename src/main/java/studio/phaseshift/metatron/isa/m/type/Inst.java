@@ -919,6 +919,11 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             return MInst.instC(ID_INST_TID, lst(), lhs -> lhs).selfVID(vid).as();
         }
 
+        /** An operation name selects all its signatures. An explicit bracket selects a contract. */
+        public static boolean matchesSignature(final fURI signature, final fURI pattern) {
+            return (pattern.hasPoly() ? signature : signature.polyLess()).test(pattern);
+        }
+
         /** The operation retains its domain and range when its argument bracket is erased. */
         public static fURI operationTid(final fURI tid) {
             return null == tid || !tid.hasArgs() ? tid : tid.polyLess();
@@ -1402,7 +1407,9 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             final List<Obj> slots = definition.args().lstValue();
             final List<Obj> given = call.args().lstValue();
             for (int i = 0; i < Math.min(slots.size(), given.size()); i++)
-                if (slots.get(i).isType() && !given.get(i).isType() && !slotAdmits(Obj.Helper.specificTypeId(slots.get(i)), given.get(i)))
+                if (slots.get(i).isType() && !given.get(i).isType()
+                        && !(given.get(i).isObjCall() && (definition.isBlocking() || call.isBlocking()))
+                        && !slotAdmits(Obj.Helper.specificTypeId(slots.get(i)), given.get(i)))
                     return false;
             return true;
         }
@@ -1655,10 +1662,15 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                             // open count (rel{**}), a read that writes its range met a from dom (#{?}) that refuses it,
                             // and the fallback found no declaration under the written range, so verify's signed slot
                             // reads (AlgebraTool.qualifyReads) reached rel's eq as noobj
-                            resolvedArgs.add(usrArg.resolve(noobj()));
+                            final Obj read = usrArg.resolve(noobj());
+                            if (!apiInst.isBlocking() && apiArg.isType() && read.isObjCall()
+                                    && !admitsRange(apiArg.asType().vidOrTid(), read.asCall())) return null;
+                            resolvedArgs.add(read);
                         } else {
                             final Obj r = usrArg.resolve(lhs);
-                            if (typeCompatibleIgnoreCoefficient(r.rng(), apiArg)) resolvedArgs.add(r);
+                            if (apiArg.isType() && r.isObjCall()
+                                    ? apiInst.isBlocking() || admitsRange(apiArg.asType().vidOrTid(), r.asCall())
+                                    : typeCompatibleIgnoreCoefficient(r.rng(), apiArg)) resolvedArgs.add(r);
                             else return null;
                         }
                     } else {
@@ -1855,6 +1867,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             for (int i = 0; i < slots.size(); i++) {
                 final Obj slot = slots.get(i);
                 final Obj arg = i < given.size() ? given.get(i) : noobj();
+                if (slot.isType() && arg.isObjCall() && !definition.isBlocking() && !userInst.isBlocking()
+                        && !admitsRange(slot.asType().vidOrTid(), arg.asCall())) return false;
                 if (!acceptsDeclarationArgument(definition, slot, arg)) return false;
                 if (arg.isNoObj() && !arg.isObjCall() && slot.isType() && !slot.c().isZeroable()) return false;
             }
@@ -1896,9 +1910,37 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             // contract declares is still a refusal.
             if (values.size() > declared.size()) return false;
             for (int i = 0; i < values.size(); i++)
-                if (!slotAdmits(declared.get(i), values.get(i)))
+                if (!(values.get(i).isObjCall() && (candidate.isBlocking() || user.isBlocking()))
+                        && !slotAdmits(declared.get(i), values.get(i)))
                     return false;
             return true;
+        }
+
+        /**
+         * A computed argument supplies the range of its last step. Inspection never applies the step.
+         * An unresolved range or an overlapping count leaves the decision to evaluation. The processor
+         * receives a quoted call or an explicit code operand as data.
+         */
+        private static boolean admitsRange(final fURI wanted, final Call call) {
+            final fURI slot = wanted.basePath();
+            if (slot.equals(CODE_TID) || slot.equals(INST_TID) || slot.equals(TYPE_TID)
+                    || wanted.isGeneric() || wanted.hasTemplates() || wanted.hasPattern()) return true;
+            final List<Inst> steps = call.insts();
+            if (steps.isEmpty()) return true;
+            final Inst last = steps.getLast();
+            if (!last.hasRng() || last.tid().basePath().equals(BLOCK_INST_TID)) return true;
+            final fURI range = last.tid().rng();
+            if (range.isGeneric() || range.hasPattern() || range.hasTemplates() || range.hasBranches()) return true;
+            final cInt out = range.c();
+            final cInt in = wanted.c();
+            if ((null != out.max() && null != in.min() && out.max() < in.min())
+                    || (null != in.max() && null != out.min() && in.max() < out.min())) return false;
+            if (range.isZero() || slot.equals(range.basePath())) return true;
+            final Type actual = T(range.one());
+            final Type expected = T(wanted.one());
+            return actual.isEphemeral() || expected.isEphemeral() || actual.isRootType() || expected.isRootType()
+                    || actual.baseTypeID().equals(expected.baseTypeID())
+                    || actual.testByID(expected) || expected.testByID(actual);
         }
 
         /**
@@ -1910,8 +1952,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             final String wantedName = baseName(wanted);
             if (wantedName.isEmpty() || "#".equals(wantedName) || "+".equals(wantedName))
                 return true; // an undeclared endpoint accepts anything
-            if (null == arg || arg.isNoObj() || arg.isObjCall())
-                return true; // a nested call's type cannot be read here
+            if (null == arg || arg.isNoObj()) return true;
+            if (arg.isObjCall()) return admitsRange(wanted, arg.asCall());
             if (TYPE_TID.equals(wanted.basePath())) return arg.isType() && T(wanted).acceptsDeclaration(arg.asType());
             final fURI actual = Obj.Helper.specificTypeId(arg);
             if (null == actual || actual.isGeneric()) return true;

@@ -192,6 +192,30 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
     }
 
     @Test
+    void computedArgumentsSupplyTheLastRangeWithoutRunning() {
+        final Inst integer = this.probe(lst(INT_TYPE));
+        final Inst text = this.probe(lst(STR_TYPE));
+        final Inst twice = MInst.instC(f("/m/probe").dom(INT_TID).rng(INT_TID), lst(),
+                (lhs, inst) -> fail("resolution evaluated an argument"));
+        final Inst word = twice.rng(STR_TYPE);
+        assertTrue(Inst.Helper.admitsArgs(integer, MInst.instB(CALL_TID, lst(twice))));
+        assertFalse(Inst.Helper.admitsArgs(text, MInst.instB(CALL_TID, lst(twice))));
+        final Inst call = MInst.instB(CALL_TID, lst(MCode.code(List.of(word, twice))));
+        assertTrue(Inst.Helper.admitsArgs(integer, call));
+        assertFalse(Inst.Helper.admitsArgs(text, call));
+        assertTrue(Inst.Helper.admitsArgs(this.probe(lst(T(CODE_TID))), call));
+        assertTrue(Inst.Helper.admitsArgs(text, call.tid(CALL_TID.addQ(BLOCK)).asInst()));
+        assertTrue(Inst.Helper.admitsArgs(text, MInst.instB(CALL_TID, lst(twice.<Inst>rng(T(f("A")))))));
+        assertFalse(Inst.Helper.admitsArgs(integer, MInst.instB(CALL_TID, lst(twice.<Inst>rng(T(f("/m/int{2}")))))));
+        assertTrue(Inst.Helper.admitsArgs(integer, MInst.instB(CALL_TID, lst(twice.<Inst>rng(T(INT_TID.maybe()))))));
+    }
+
+    @Test
+    void nestedMultiplicationSuppliesAnInteger() {
+        checkCodeParseApply(LOG, "3.plus(mult(2))", "9");
+    }
+
+    @Test
     void theLawMatcherReadsTheDeclaredArgumentContract() {
         // magmadic is the binary carrier law: inst[A]?dom=A&rng=A
         final Inst intArgument = this.probe(lst(INT_TYPE));
