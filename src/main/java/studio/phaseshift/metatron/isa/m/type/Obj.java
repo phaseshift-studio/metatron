@@ -1258,7 +1258,10 @@ public interface Obj
                         // or color markup.
                         final String matchDiffString = diffText(() -> Poly.Helper.diffTypeRecursion(obj, objType));
                         final String objTypeString = ObjmtronUISerializer.diagnostic().write(objType);
-                        final String objTidString = ObjmtronUISerializer.diagnostic().write(obj.tid(obj.baseTypeID()));
+                        // the refused obj named by its base type for this message alone, on a copy in place: tid() is a
+                        // construction, which writes its copy at the obj's vid, and at a ?incrq vid mints the element the
+                        // type has just refused
+                        final String objTidString = ObjmtronUISerializer.diagnostic().write(obj.clone().selfTID(obj.baseTypeID()));
                         final int width =
                                 Math.max(Math.max(CommonUtil.width(matchDiffString), CommonUtil.width(objTypeString)),
                                          CommonUtil.width(objTidString));

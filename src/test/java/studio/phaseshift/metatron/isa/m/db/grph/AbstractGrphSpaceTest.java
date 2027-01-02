@@ -1034,6 +1034,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A REFUSED CONSTRUCTION WRITES NOTHING, AT AN ADDRESS THAT MINTS TOO: a knows to a software built at the graph's
+     * E/_?incrq is refused, and no edge is minted for it. The refusal's message once named the obj by its base type
+     * through tid(), a construction of its own that wrote the copy at the obj's vid, there a new edge.
+     */
+    @Test
+    public void testARefusedConstructionAtIncrqMintsNothing() {
+        AbstractMetatronTest.checkCodeParseApply(LOG,
+                ids("knows::(person::</g/V/{marko}> => software::</g/V/{lop}>)@</g/E/_?incrq>"), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
+    }
+
+    /**
      * AN EDGE MINTED AT {@code _?incrq} TAKES ITS PROPERTIES AT ITS PROP (Marko, 2026-12-27): the relation the write returns
      * is at the edge's address, and a rec written below it at prop is the edge's properties, read there and traversed to.
      */
