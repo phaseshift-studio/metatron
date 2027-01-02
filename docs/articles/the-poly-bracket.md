@@ -145,8 +145,8 @@ A fixed slot may follow a variable run, and several runs may occur in succession
 |---|---|---|
 | Zero or more | `lst[A{*}]` | `example(A{*}::T)` |
 | One or more | `lst[A{+}]` | `example(A{+}::T)` |
-| Zero or one | `lst[A{?}]` | `example(A{?}::T)` |
-| Three through five | `lst[A{3,5}]` | `example(A{3,5}::T)` |
+| Zero or one | `lst[A{?}|]` | `example(A{?}::T)` |
+| Three through five | `lst[A{3,5}|]` | `example(A{3,5}::T)` |
 
 In mtron, a Boolean terminates the run of strings in the first two rows. In the third,
 each change of type marks the start of another run.
@@ -292,8 +292,8 @@ lst[int{3},real{?}|]::[255,128,0,0.5]
 ## Point and span
 
 Three integers can occupy three successive slots or share a single slot.
-For a nonnegative integer point $p$ and span $s$, the bracket `lst[{p}int{s}]`
-specifies $s$ slots with multiplicity $p$ at each. The bracket consumes $s$ slots.
+For positive integers $p$ and $s$, the bracket `lst[{p}int{s}]` consumes $s$ slots
+with multiplicity $p$ at each.
 
 ```mtron_pre
 lst[int{3}]::[1,2,3]
@@ -389,7 +389,7 @@ The bracket checks each list. Within each list, `>>` exposes the slots and
   as(lst[{int,real}{4}|]::T).      /
   map(>>.?real{+}::T.count()).order()
 [HIDDEN][ERROR] [,].{4}{mult([1]),mult([2.5])}.    /
-  as(lst[{int,real}{3}|]::T).      /
+  take(1).as(lst[{int,real}{3}|]::T).      /
   map(>>.?real{+}::T.count()).order()
 ```
 
