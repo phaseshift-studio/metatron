@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Nine experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.
+  Ten experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.
 ---
 
 # Structure Instruction Set
@@ -257,6 +257,77 @@ One `>=<` applies the conversion to each layer. Three reach the integers.
 ```
 
 **Experiment.** Replace `+100` with `({0,3}plus(100))`. What occupies each cell now?
+
+</experiment>
+
+<experiment id="depth">
+
+## From depth to multiplicity
+
+**Kernel.** $S(x)=[x,x]$. A split puts two copies of its input in a list.
+A merge releases the two copies into a stream. For two identity branches,
+`branch(_,_)` compresses the split and merge into one instruction.
+
+```mtron_pre
+[NO_OUTPUT] import(/m/strct,strct)
+1.split([_,_])
+1.split([_,_]).merge()
+1.branch(_,_)
+```
+
+**Two triangles.** The span `{0,5}` exposes every stage of construction,
+beginning with the seed. Each row doubles the number of leaves. At depth five,
+32 copies of `1` occupy distinct positions.
+
+```mtron_pre
+1.{0,5}split([_,_])
+```
+
+Moving the interval span from `split()` to `merge()` turns the triangle upside
+down. The first row now contains the entire tree. Each successive row loses
+one layer of brackets.
+
+```mtron_pre
+1.{5}split([_,_]).{0,5}merge()
+```
+
+During the descent, the point coefficients grow as the subtrees shrink.
+Each merge halves the number of leaves in one subtree and doubles the number
+of copies it represents.
+
+```text
+  leaves per subtree                 copies
+  32  ████████████████████████████████ │ █                                 1
+  16                  ████████████████ │ ██                                2
+   8                          ████████ │ ████                              4
+   4                              ████ │ ████████                          8
+   2                                ██ │ ████████████████                 16
+   1                                 █ │ ████████████████████████████████ 32
+```
+
+After two merges, the single printed subtree has eight leaves. Its point
+coefficient is four. The product is still $4 \cdot 8=32$. At every stage,
+the point coefficient $p$ and the remaining depth $d$ satisfy $p \cdot 2^d=32$.
+
+**Purely structural arithmetic.** The first expression builds all five layers
+before merging. The second merges at every step. Both compute $2^5$ in the
+coefficient of the seed. The value `1` never changes.
+
+```mtron_pre
+1.{5}split([_,_]).{5}merge()
+1.{5}branch(_,_)
+'leaf'.{5}branch(_,_)
+```
+
+Even a string carries the result. To plot the multiplicities, both branches
+advance a generation number by one. The histogram counts arrivals at each generation.
+
+```mtron_pre
+[THUMBNAIL] 0.{0,5}{plus(1),plus(1)}.as?<=int{*}(histo_str::T)
+```
+
+**Experiment.** Replace `[_,_]` with `[_,_,_]`. After two merges, what point
+coefficient and depth account for the 243 leaves?
 
 </experiment>
 
