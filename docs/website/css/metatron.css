@@ -3236,6 +3236,12 @@ main.container:has(> .skill-doc) {
     color: var(--collection-heading) !important; /* Bootstrap utility on the Tractatus index */
 }
 
+@media (prefers-contrast: more) {
+    :root.library-page main {
+        --collection-heading: var(--collection);
+    }
+}
+
 /* Library — the collection names stay in place as the reader changes shelves. */
 .navbar .library {
     position: relative;

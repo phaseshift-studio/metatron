@@ -71,15 +71,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (root.scrollbarWidth !== "thin" || !root.scrollbarColor.startsWith(color + " "))
             throw Error("page scrollbar " + collection);
         const accent = {
-            book: "#e6a82d", "diagram-3": "#ae6aff", flask: "#19c4ad",
-            files: "#f3443d", "journal-text": "#ff742f", boxes: "#4499fa"
+            book: "#5d4000", "diagram-3": "#53327b", flask: "#005348",
+            files: root.getPropertyValue("--mred").trim(), "journal-text": "#762b00", boxes: "#064685"
         }[collection];
         if (root.getPropertyValue("--collection-heading").trim() !== accent)
             throw Error("section palette " + collection);
         const sample = document.createElement("span");
         sample.style.color = accent;
         document.body.append(sample);
-        const expected = getComputedStyle(sample).color;
+        const expected = matchMedia("(prefers-contrast: more)").matches ? color : getComputedStyle(sample).color;
         for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4, h5, h6)")) {
             if (getComputedStyle(heading).color !== expected) throw Error("heading " + heading.outerHTML);
         }

@@ -579,14 +579,15 @@ function featurePanel(id) {
         const desktop = matchMedia('(min-width: 992px)');
         const books = nav.querySelector('a[href$="tractatus/index.html"]');
         const theories = nav.querySelector('a[href$="theory/index.html"]');
-        // Each pair gives the pastel for menus and scrollbars, then the accent for page titles and section headings.
+        // Each pastel for menus and scrollbars is paired with a heading color at --mred's
+        // OKLCH lightness and chroma, reducing chroma only where needed to fit sRGB.
         const collections = [
-            [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88', '#e6a82d'],
-            [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'var(--theory-color)', '#ae6aff'],
-            [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', '#83ccc3', '#19c4ad'],
-            [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', '#f18179', '#f3443d'],
-            [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', '#ee9977', '#ff742f'],
-            [nav.querySelector('#apps-dropdown'), 'Applications', 'A workshop', 'boxes', '#89b8e8', '#4499fa']
+            [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88', '#5d4000'],
+            [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'var(--theory-color)', '#53327b'],
+            [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', '#83ccc3', '#005348'],
+            [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', '#f18179', 'var(--mred)'],
+            [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', '#ee9977', '#762b00'],
+            [nav.querySelector('#apps-dropdown'), 'Applications', 'A workshop', 'boxes', '#89b8e8', '#064685']
         ];
         const entries = [];
         let active;
