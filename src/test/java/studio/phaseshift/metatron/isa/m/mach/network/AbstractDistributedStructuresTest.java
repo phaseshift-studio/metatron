@@ -954,11 +954,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /** Share the two 18s: two subtree reads across two owners beat three reads at one owner. */
     @TestData({SEED_SCAN, """
             ~::compiler/decider/apply -> |inst?<=rec(){
-              plus(-<[selection=>-<[
+              -<[reads=>rshift(reads),workload=>rshift(workload),resources=>rshift(resources),
+                 process=>rshift(process),structure=>rshift(structure),observations=>rshift(observations),
+                 candidates=>rshift(candidates),objective=>rshift(objective),selection=>-<[
                 choice=>rshift(candidates).split()
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(cost/per_operation/scan/requests)).rshift(0).dom(),
-                reason=>'fewest subtree reads']])
+                reason=>'fewest subtree reads']]
             }
             """})
     @ParameterizedTest
@@ -973,11 +975,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /** Keep the scan at one owner, even though it fetches one more subtree. */
     @TestData({SEED_SCAN, """
             ~::compiler/decider/apply -> |inst?<=rec(){
-              minus([objective=>[min=>requests]]).plus(-<[objective=>[min=>owners],selection=>-<[
+              -<[reads=>rshift(reads),workload=>rshift(workload),resources=>rshift(resources),
+                 process=>rshift(process),structure=>rshift(structure),observations=>rshift(observations),
+                 candidates=>rshift(candidates),objective=>[min=>owners],selection=>-<[
                 choice=>rshift(candidates).split()
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(partition/parts/by_owner).rshift(0).rshift(parts).dom().count()).rshift(0).dom(),
-                reason=>'fewest owners']])
+                reason=>'fewest owners']]
             }
             """})
     @ParameterizedTest
@@ -993,10 +997,14 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         final String layouts = "[wrong=>" + WRONG_TAOS + ",left=>" + left + ",right=>" + right + "]";
         final Rec decision = Machine.evaluate("(*::compiler/structure).decide(" + SCAN_STATIONS
                 + ",[mesa_ridge/temp,santa_fe/temp,taos/temp]," + layouts + ")").asRec();
+        // A rec sum drops empty subrecords. These fields must survive the choice of a layout.
+        checkEquality(LOG, rec(), decision.atDirect("resources"), true);
         checkEquality(LOG, uri(objective), decision.at("objective/min"), true);
         checkEquality(LOG, uri(choice), decision.at("selection/choice"), true);
         checkEquality(LOG, str(reason), decision.at("selection/reason"), true);
         final Rec winner = decision.atDirect("candidates").asRec().atDirect(choice);
+        checkEquality(LOG, rec(), winner.at("validation/mismatches"), true);
+        checkEquality(LOG, rec(), winner.at("cost/setup"), true);
         checkEquality(LOG, Machine.evaluate(SCAN_STATIONS), Machine.evaluate(winner.atDirect("code").asCode()), true);
         checkLayout(cluster, layout);
     }
