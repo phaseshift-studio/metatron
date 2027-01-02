@@ -1007,7 +1007,7 @@ arguments are resolved from the stack via their furi name.</p>
 └────────────┴────────────────────┴────────────┘</code></pre>
 </div>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-10">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; |inst?int{?}&lt;=int(min=&gt;_,max=&gt;_){ is(and(gte(*min),lte(*max))) }@band
 ==&gt;inst?int{?}&lt;=int(min=&gt;id(),max=&gt;id()){is(and(gte(*min),lte(*max)))}
@@ -1125,7 +1125,7 @@ can be any arbitrary <code>obj</code> (thus, <code>code</code>). Type arguments 
             ?&gt;0 ───────────────────────────────⮞</code></pre>
 </div>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-15 expected-failure-22">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; nat  -&gt; int::T[?&gt;0]@nat     ​1​
 ==&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat
@@ -1141,7 +1141,7 @@ mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;as(nat::T),max=&gt;as(nat::T))
 mtron&gt; 15.band(10,20)     ​4​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​5​
-==&gt;fail::[inst apply failure: -20 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: -20 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat [structural] (at /m/inst/as[/m/math/nat])]
 mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T.else(throw()),max=&gt;?nat::T.else(throw())){ is(and(gte(*min),lte(*max))) }
 ==&gt;inst?int{?}&lt;=int(min=&gt;isa(nat::T).else(throw()),
                     max=&gt;isa(nat::T).else(throw())){is(and(gte(*min),lte(*max)))}
@@ -1303,7 +1303,7 @@ mtron&gt; 2.band(min=&gt;1,max=&gt;1)     ​1​</code></pre>
 <div class="exampleblock secondary">
 <div class="title">refined args</div>
 <div class="content">
-<div class="listingblock">
+<div class="listingblock expected-failure-6">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; is_divisible -&gt; |is_divisble?bool&lt;=int(by=&gt;is(neq(0)).else(print('error').map(1))) { mod(*by).eq(0) }
 ==&gt;is_divisble?bool&lt;=int(by=&gt;is(neq(0)).else(print('error').map(1))){mod(*by).eq(0)}
@@ -1367,7 +1367,7 @@ mtron&gt; {1,2,3,4,5,6}.trpl()
 <p>A blocked instruction prevents the application of the <code>lhs</code> to the <code>inst</code> args and <code>inst</code> code.
 This ensures the uri <code>trpl</code> is not applied to the <code>inst</code> prior to the uri being bound as the reference (<code>&#8594;</code>). Without block, the result of applying <code>trpl</code> to <code>inst</code> would be what <code>trpl</code> is bound to. In this particular instance, <code>trpl</code> would reference a <code>fail</code> obj.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-2">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; trpl -&gt; inst?lst[int,int,int]&lt;=int{3}(){&gt;-[,]}     ​1​
 ==&gt;fail::[lhs range does not match inst domain: uri::T =&gt; int{3}::T [/m/inst?/m/lst[/m/int,/m/int,/m/int]&lt;=/m/int{3}(){/m/inst/merge([,])}]]

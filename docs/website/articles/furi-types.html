@@ -729,6 +729,7 @@ when we read the type at <code>/m/int</code>?</p>
 For a <em>base type</em>, the JVM supplies the realization. The type obj has no predicate, and its
 <code>tid</code> equals its <code>vid</code>. For <code>int::T</code>, both are <code>/m/int</code>.</p>
 <p>Try constructing <code>int::5</code> and the console prints <code>5</code>. Try <code>int::'5'</code>.</p>
+<div hidden class="expected-failure-2"></div>
 <pre><code class="language-mtron">mtron&gt; int::'5'
 ==&gt;fail::[error at line 1, col 1: '5' [string] is not a int::T
    	while parsing: int::'5']

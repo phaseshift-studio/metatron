@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">45</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">7</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">5</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.md">md</a></div>
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -1177,13 +1177,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -1206,9 +1206,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> an agent is an llm enriched with embodied capabilities</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}feature" class="text-light">{?}feature</a> <span class="text-light">=&gt;</span> <a href="#'the ordered lst of capabilities attached to the agent'" class="text-info">&#39;the ordered lst of capabilities attached to the agent&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a convenient name for the agent'" class="text-info">&#39;a convenient name for the agent&#39;</a>
   <a href="#{?}desc" class="text-light">{?}desc</a> <span class="text-light">=&gt;</span> <a href="#'a description of the agent given to the agent in their system prompt'" class="text-info">&#39;a description of the agent given to the agent in their system prompt&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a convenient name for the agent'" class="text-info">&#39;a convenient name for the agent&#39;</a>
+  <a href="#{?}feature" class="text-light">{?}feature</a> <span class="text-light">=&gt;</span> <a href="#'the ordered lst of capabilities attached to the agent'" class="text-info">&#39;the ordered lst of capabilities attached to the agent&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__agent_concept_feature">
@@ -1286,13 +1286,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -1404,13 +1404,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                id=&gt;[id()=&gt;id()]],
               monoid_action_a=&gt;monoid_action_theory::[
-               action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+               action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                zero=&gt;[=&gt;],
                one=&gt;id(),
                monoid=&gt;add_monoid],
               monoid_action_b=&gt;monoid_action_theory::[
-               action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+               action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                zero=&gt;[=&gt;],
                one=&gt;id(),
@@ -1511,13 +1511,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -1626,13 +1626,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -1749,13 +1749,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                         id=&gt;[id()=&gt;id()]],
                        monoid_action_a=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                        action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
                         monoid=&gt;add_monoid],
                        monoid_action_b=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                        action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
@@ -1863,13 +1863,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -1979,13 +1979,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                        op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                        id=&gt;[id()=&gt;id()]],
                       monoid_action_a=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                       action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
                        monoid=&gt;add_monoid],
                       monoid_action_b=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                       action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
@@ -2008,9 +2008,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a compaction represents a stop point for message retrieval and provides a summary of all previous messages</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}out" class="text-light">{?}out</a> <span class="text-light">=&gt;</span> <a href="#'total tokens generated (the summary estimate)'" class="text-info">&#39;total tokens generated (the summary estimate)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the summary of all previous messages and compactions'" class="text-info">&#39;the summary of all previous messages and compactions&#39;</a>
   <a href="#{?}compression" class="text-light">{?}compression</a> <span class="text-light">=&gt;</span> <a href="#'fraction of tokens removed — 1 - out__in (0.0 to 1.0)'" class="text-info">in (0.0 to 1.0)&#39;</a>
-  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the summary of all previous messages and compactions'" class="text-info">&#39;the summary of all previous messages and compactions&#39;</a>
+  <a href="#{?}out" class="text-light">{?}out</a> <span class="text-light">=&gt;</span> <a href="#'total tokens generated (the summary estimate)'" class="text-info">&#39;total tokens generated (the summary estimate)&#39;</a>
   <a href="#{?}in" class="text-light">{?}in</a> <span class="text-light">=&gt;</span> <a href="#'total tokens processed (the input digest estimate)'" class="text-info">&#39;total tokens processed (the input digest estimate)&#39;</a>
 </pre>
 </div>
@@ -2091,13 +2091,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -2212,13 +2212,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                     id=&gt;[id()=&gt;id()]],
                    monoid_action_a=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                    action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
                     monoid=&gt;add_monoid],
                    monoid_action_b=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                    action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
@@ -2242,9 +2242,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related messages'" class="text-info">&#39;a lst of related messages&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the concept name'" class="text-info">&#39;the concept name&#39;</a>
   <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related concepts'" class="text-info">&#39;a lst of related concepts&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'the concept name'" class="text-info">&#39;the concept name&#39;</a>
+  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'a lst of related messages'" class="text-info">&#39;a lst of related messages&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__ai__llm__feature__cost_feature">
@@ -2322,13 +2322,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -2443,13 +2443,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -2567,13 +2567,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                     id=&gt;[id()=&gt;id()]],
                    monoid_action_a=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                    action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
                     monoid=&gt;add_monoid],
                    monoid_action_b=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                    action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
@@ -2672,13 +2672,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                       op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                       id=&gt;[id()=&gt;id()]],
                      monoid_action_a=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                      action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
                       monoid=&gt;add_monoid],
                      monoid_action_b=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                      action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
@@ -2792,13 +2792,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -2912,13 +2912,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -3040,13 +3040,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                       op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                       id=&gt;[id()=&gt;id()]],
                      monoid_action_a=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                      action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
                       monoid=&gt;add_monoid],
                      monoid_action_b=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                      action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
@@ -3155,13 +3155,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3270,13 +3270,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                         id=&gt;[id()=&gt;id()]],
                        monoid_action_a=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                        action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
                         monoid=&gt;add_monoid],
                        monoid_action_b=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                        action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
@@ -3378,13 +3378,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                     id=&gt;[id()=&gt;id()]],
                    monoid_action_a=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                    action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
                     monoid=&gt;add_monoid],
                    monoid_action_b=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                    action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
@@ -3479,13 +3479,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3603,13 +3603,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -3633,15 +3633,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#protocol" class="text-light">protocol</a> <span class="text-light">=&gt;</span> <a href="#'the http rest endpoint protocol (ollama, openai, anthropic)'" class="text-info">&#39;the http rest endpoint protocol (ollama, openai, anthropic)&#39;</a>
-  <a href="#{?}context" class="text-light">{?}context</a> <span class="text-light">=&gt;</span> <a href="#"the model's context window size in tokens"" class="text-info">&quot;the model&#39;s context window size in tokens&quot;</a>
-  <a href="#{?}cost" class="text-light">{?}cost</a> <span class="text-light">=&gt;</span> <a href="#'the cost per million tokens to use this llm (in__out costs)'" class="text-info">out costs)&#39;</a>
-  <a href="#{?}quant" class="text-light">{?}quant</a> <span class="text-light">=&gt;</span> <a href="#'the level of quantization of the model'" class="text-info">&#39;the level of quantization of the model&#39;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#"the ai model provider's http rest endpoint"" class="text-info">&quot;the ai model provider&#39;s http rest endpoint&quot;</a>
-  <a href="#llm" class="text-light">llm</a> <span class="text-light">=&gt;</span> <a href="#'the name of a model offered by the ai provider'" class="text-info">&#39;the name of a model offered by the ai provider&#39;</a>
-  <a href="#{?}size" class="text-light">{?}size</a> <span class="text-light">=&gt;</span> <a href="#'the size of the model'" class="text-info">&#39;the size of the model&#39;</a>
-  <a href="#{?}api_key" class="text-light">{?}api_key</a> <span class="text-light">=&gt;</span> <span class="text-info">DEEPSEEK_API_KEY&gt;&quot;</span>
-  <a href="#{?}provider" class="text-light">{?}provider</a> <span class="text-light">=&gt;</span> <a href="#'optional name of ai model provider'" class="text-info">&#39;optional name of ai model provider&#39;</a>
   <a href="#{?}timeout" class="text-light">{?}timeout</a> <span class="text-light">=&gt;</span> <a href="#'how long a request may take, 60 seconds by default'" class="text-info">&#39;how long a request may take, 60 seconds by default&#39;</a>
+  <a href="#{?}provider" class="text-light">{?}provider</a> <span class="text-light">=&gt;</span> <a href="#'optional name of ai model provider'" class="text-info">&#39;optional name of ai model provider&#39;</a>
+  <a href="#{?}api_key" class="text-light">{?}api_key</a> <span class="text-light">=&gt;</span> <span class="text-info">DEEPSEEK_API_KEY&gt;&quot;</span>
+  <a href="#{?}size" class="text-light">{?}size</a> <span class="text-light">=&gt;</span> <a href="#'the size of the model'" class="text-info">&#39;the size of the model&#39;</a>
+  <a href="#llm" class="text-light">llm</a> <span class="text-light">=&gt;</span> <a href="#'the name of a model offered by the ai provider'" class="text-info">&#39;the name of a model offered by the ai provider&#39;</a>
+  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#"the ai model provider's http rest endpoint"" class="text-info">&quot;the ai model provider&#39;s http rest endpoint&quot;</a>
+  <a href="#{?}quant" class="text-light">{?}quant</a> <span class="text-light">=&gt;</span> <a href="#'the level of quantization of the model'" class="text-info">&#39;the level of quantization of the model&#39;</a>
+  <a href="#{?}cost" class="text-light">{?}cost</a> <span class="text-light">=&gt;</span> <a href="#'the cost per million tokens to use this llm (in__out costs)'" class="text-info">out costs)&#39;</a>
+  <a href="#{?}context" class="text-light">{?}context</a> <span class="text-light">=&gt;</span> <a href="#"the model's context window size in tokens"" class="text-info">&quot;the model&#39;s context window size in tokens&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3722,13 +3722,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3837,13 +3837,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                     id=&gt;[id()=&gt;id()]],
                    monoid_action_a=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                    action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
                     monoid=&gt;add_monoid],
                    monoid_action_b=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                    action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
@@ -3965,13 +3965,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -4079,13 +4079,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -4193,13 +4193,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4306,13 +4306,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -4413,13 +4413,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4527,13 +4527,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4640,13 +4640,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -4753,13 +4753,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                      op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                      id=&gt;[id()=&gt;id()]],
                     monoid_action_a=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                     action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
                      monoid=&gt;add_monoid],
                     monoid_action_b=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                     action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
@@ -4866,13 +4866,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -4898,12 +4898,12 @@ reference to artifacts in metatron can be attached.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'current status of todo (default: open)'" class="text-info">&#39;current status of todo (default: open)&#39;</a>
-  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'messages associated with todo'" class="text-info">&#39;messages associated with todo&#39;</a>
-  <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'concepts associated with todo'" class="text-info">&#39;concepts associated with todo&#39;</a>
-  <a href="#{?}reference" class="text-light">{?}reference</a> <span class="text-light">=&gt;</span> <a href="#'artifacts associated with todo'" class="text-info">&#39;artifacts associated with todo&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the todo information'" class="text-info">&#39;the todo information&#39;</a>
   <a href="#{?}time" class="text-light">{?}time</a> <span class="text-light">=&gt;</span> <a href="#'datetime of todo creation (default: datetime_now())'" class="text-info">&#39;datetime of todo creation (default: datetime_now())&#39;</a>
-  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the todo information'" class="text-info">&#39;the todo information&#39;</a>
+  <a href="#{?}reference" class="text-light">{?}reference</a> <span class="text-light">=&gt;</span> <a href="#'artifacts associated with todo'" class="text-info">&#39;artifacts associated with todo&#39;</a>
+  <a href="#{?}concept" class="text-light">{?}concept</a> <span class="text-light">=&gt;</span> <a href="#'concepts associated with todo'" class="text-info">&#39;concepts associated with todo&#39;</a>
+  <a href="#{?}message" class="text-light">{?}message</a> <span class="text-light">=&gt;</span> <a href="#'messages associated with todo'" class="text-info">&#39;messages associated with todo&#39;</a>
+  <a href="#{?}status" class="text-light">{?}status</a> <span class="text-light">=&gt;</span> <a href="#'current status of todo (default: open)'" class="text-info">&#39;current status of todo (default: open)&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4983,13 +4983,13 @@ reference to artifacts in metatron can be attached.
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -5104,13 +5104,13 @@ reference to artifacts in metatron can be attached.
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -5133,9 +5133,9 @@ reference to artifacts in metatron can be attached.
     <p class="mb-0 text-light"> a single-line token-usage bar — the tailor-made caller of the general ui stack bar: the est categories as colored sections (smallest first, largest last, an empty one skipped) against the context window (max), with in over max as the percent and the window sized behind the bar</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}out" class="text-light">{?}out</a> <span class="text-light">=&gt;</span> <a href="#'actual output tokens of the chat (counted for the record, not drawn)'" class="text-info">&#39;actual output tokens of the chat (counted for the record, not drawn)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#"the context window's size in tokens — the bar's window: the sections are its share, in__max the percent, the rest the unused tail"" class="text-info">max the percent, the rest the unused tail&quot;</a>
   <a href="#{?}est" class="text-light">{?}est</a> <span class="text-light">=&gt;</span> <a href="#'the estimated composition of the window: [system=>int, ai=>int, user=>int, tool=>int]'" class="text-info">&#39;the estimated composition of the window: [system=&gt;int, ai=&gt;int, user=&gt;int, tool=&gt;int]&#39;</a>
-  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#"the context window's size in tokens — the bar's window: the sections are its share, in__max the percent, the rest the unused tail"" class="text-info">max the percent, the rest the unused tail&quot;</a>
+  <a href="#{?}out" class="text-light">{?}out</a> <span class="text-light">=&gt;</span> <a href="#'actual output tokens of the chat (counted for the record, not drawn)'" class="text-info">&#39;actual output tokens of the chat (counted for the record, not drawn)&#39;</a>
   <a href="#{?}in" class="text-light">{?}in</a> <span class="text-light">=&gt;</span> <a href="#'actual input tokens of the chat'" class="text-info">&#39;actual input tokens of the chat&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
@@ -5217,13 +5217,13 @@ reference to artifacts in metatron can be attached.
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -5333,13 +5333,13 @@ reference to artifacts in metatron can be attached.
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -5363,9 +5363,9 @@ reference to artifacts in metatron can be attached.
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a tool specification" class="text-info">a tool specification</a> <span class="text-light">=&gt;</span> ?</pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}arg" class="text-light">{?}arg</a> <span class="text-light">=&gt;</span> <a href="#'tool arguments'" class="text-info">&#39;tool arguments&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'tool name'" class="text-info">&#39;tool name&#39;</a>
   <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#'tool description'" class="text-info">&#39;tool description&#39;</a>
-  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'tool name'" class="text-info">&#39;tool name&#39;</a>
+  <a href="#{?}arg" class="text-light">{?}arg</a> <span class="text-light">=&gt;</span> <a href="#'tool arguments'" class="text-info">&#39;tool arguments&#39;</a>
   <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#'tool instruction'" class="text-info">&#39;tool instruction&#39;</a>
 </pre>
 </div>
@@ -5444,13 +5444,13 @@ reference to artifacts in metatron can be attached.
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -5560,13 +5560,13 @@ reference to artifacts in metatron can be attached.
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -5672,13 +5672,13 @@ reference to artifacts in metatron can be attached.
                         op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                         id=&gt;[id()=&gt;id()]],
                        monoid_action_a=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                        action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
                         monoid=&gt;add_monoid],
                        monoid_action_b=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                        action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
@@ -5782,13 +5782,13 @@ reference to artifacts in metatron can be attached.
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -5897,13 +5897,13 @@ reference to artifacts in metatron can be attached.
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -6011,13 +6011,13 @@ reference to artifacts in metatron can be attached.
                       op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                       id=&gt;[id()=&gt;id()]],
                      monoid_action_a=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                      action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
                       monoid=&gt;add_monoid],
                      monoid_action_b=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                      action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
@@ -6124,13 +6124,13 @@ reference to artifacts in metatron can be attached.
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),

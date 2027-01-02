@@ -104,7 +104,7 @@ mtron> */m/theory/+.-<[tid().name() => vid().name()].sum()
 mtron> import(/m/strct,strct)
 ...
 mtron> */m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
-==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@4)]
 ```
 ## A Simple Theory
 
@@ -224,7 +224,7 @@ mtron> *int?decq
             op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
             id=>1],
            right_monoid_action=>right_monoid_action_theory::[
-            action=>!*</m/inst/plus?rng=/m/int&dom=/m/int&args=[/m/int]>,
+            action=>!*</m/inst/plus[/m/int]?rng=/m/int&dom=/m/int>,
             monoid=>add_monoid],
            poset=>poset_theory::[order=>id()]]]
 ```
@@ -407,13 +407,13 @@ mtron> *rel?decq
             op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>,
             id=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>],
            action=>action_theory::[
-            action=>!*</m/inst/select?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst]>,
+            action=>!*</m/inst/select[/m/lst]?rng=/m/rel{**}&dom=/m/rel{**}>,
             add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>[{*}id()]],
            monoid_action_b=>monoid_action_theory::[
-            action=>!*</m/inst/deriv?rng=/m/rel{**}&dom=/m/rel{**}&args=[/m/lst[{*}/m/rel{**}]]>,
+            action=>!*</m/inst/deriv[/m/lst[{*}/m/rel{**}]]?rng=/m/rel{**}&dom=/m/rel{**}>,
             add=>!*</m/inst/plus?rng=/m/rel{*}&dom=/m/rel{**}>,
             zero=>!*</m/inst/zero?rng=/m/rel&dom=/m/rel>,
             one=>id(),

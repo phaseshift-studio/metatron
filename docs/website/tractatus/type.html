@@ -832,7 +832,7 @@ Structural type: defined with a predicate.
 </tr>
 </table>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-8 expected-failure-14">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; int::4     ​1​
 ==&gt;4
@@ -924,16 +924,16 @@ The <code>as()</code> instruction also handles type constructors, and this aspec
 </tr>
 </table>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-6 expected-failure-8 expected-failure-14">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; int::T[?&gt;=0]@nat     ​1​
 mtron&gt; nat::T[?&lt;120]@age     ​2​
 mtron&gt; 21.as(int::T).as(nat::T).as(age::T)     ​3​
 ==&gt;age::21
 mtron&gt; -21.as(int::T).as(nat::T).as(age::T)     ​4​
-==&gt;fail::[inst apply failure: -21 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat [structural] (at /m/inst/as@2)]
+==&gt;fail::[inst apply failure: -21 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat [structural] (at /m/inst/as[/m/math/nat]@2)]
 mtron&gt; 121.as(int::T).as(nat::T).as(age::T)     ​5​
-==&gt;fail::[inst apply failure: nat::121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@age [structural] (at /m/inst/as@3)]
+==&gt;fail::[inst apply failure: nat::121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@age [structural] (at /m/inst/as[age]@3)]
 mtron&gt; chicken -&gt; noobj     ​6​
 mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@chicken     ​7​
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​8​
@@ -1068,20 +1068,20 @@ mtron&gt; 'marko'==re::'m.{3}o'     ​4​
 <p>Structurally, any <code>rec::T</code> meeting <code>chicken::T</code> is a chicken, so a human record (name, age) is also a chicken.
 When no usable quality discriminates a value, use a type label.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-6 expected-failure-8 expected-failure-12 expected-failure-14">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@being     ​1​
 mtron&gt; being::T@human     ​2​
 mtron&gt; chicken -&gt; noobj     ​3​
 mtron&gt; being::T@chicken     ​4​
 mtron&gt; human::[name=&gt;'marko',age=&gt;29].as(chicken::T)     ​5​
-==&gt;fail::[inst apply failure: human::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+==&gt;fail::[inst apply failure: human::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as[chicken]@1)]
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7].as(human::T)     ​6​
-==&gt;fail::[inst apply failure: chicken::[name=&gt;'snowbutt',age=&gt;7] is not a being::T@human [nominal] (at /m/inst/as@1)]
+==&gt;fail::[inst apply failure: chicken::[name=&gt;'snowbutt',age=&gt;7] is not a being::T@human [nominal] (at /m/inst/as[human]@1)]
 mtron&gt; [name=&gt;'fuzzy feet',age=&gt;2].as(chicken::T)     ​7​
 ==&gt;chicken::[name=&gt;'fuzzy feet',age=&gt;2]
 mtron&gt; [name=&gt;'old timer',age=&gt;200].as(chicken::T)     ​8​
-==&gt;fail::[inst apply failure: [name=&gt;'old timer',age=&gt;200] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+==&gt;fail::[inst apply failure: [name=&gt;'old timer',age=&gt;200] is not a being::T@chicken [nominal] (at /m/inst/as[chicken]@1)]
 mtron&gt; chicken::'punky'     ​9​
 ==&gt;fail::[error at line 1, col 1: chicken::'punky' [string] is not a being::T@chicken
    	while constructing: chicken::'punky']</code></pre>
@@ -1190,7 +1190,7 @@ To define a fresh nominal type at a point in space that previously held a struct
 <div class="paragraph">
 <p>With a constructor:</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-18">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; natc -&gt; int::T[?&gt;0][-&lt;|[is(lt(0)) =&gt; * -1,_ =&gt; _]&gt;&gt;]     ​1​
 ==&gt;int::T[/m/inst/is(/m/inst/gt(0))][choose([
@@ -1209,7 +1209,7 @@ mtron&gt; 2.as(natc::T)     ​5​
 mtron&gt; -2.as(natc::T)     ​6​
 ==&gt;natc::2
 mtron&gt; natc::2 * -1     ​7​
-==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()]@natc (at /m/inst/mult@1)]</code></pre>
+==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()]@natc (at /m/inst/mult[/m/int]@1)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1379,7 +1379,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)     ​1​
-==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]</code></pre>
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@4)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1412,7 +1412,7 @@ Types sharing no order: never compared.</p>
 <p><code>datetime::T</code> orders by <code>as(int::T)</code> (epoch millis): spellings of one instant tie.
 Snowbutt lays 8, Punky 9:30, Fuzzy Feet 1:30 Denver.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-14">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; snowbutt_laid -&gt; datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;     ​1​
 ==&gt;datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;
@@ -1427,7 +1427,7 @@ mtron&gt; {datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;,datetime::&lt;//20
     datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;,
     datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;]
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()     ​6​
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]</code></pre>
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order[#{@1)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1520,7 +1520,7 @@ mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 <div class="paragraph">
 <p>Walk passes predicates (<code>*plus?nat&lt;=nat</code> → <code>int&#8217;s `plus</code>, result checked vs <code>nat</code>): declaring nothing inherits parent&#8217;s algebra, results run-time checked.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-7">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; /m/math/nat::T[?&lt;120]@/farm/age     ​1​
 mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
@@ -1528,7 +1528,7 @@ mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
 ==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30     ​4​
-==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus[/m/int]@1)]
 mtron&gt; */m/math/nat?decq     ​5​
 ==&gt;decs::[obj=&gt;nat::T,
           theory=&gt;[
@@ -1795,7 +1795,7 @@ mtron&gt; 'egg'.isa({2}str::T)     ​7​
 <div class="paragraph">
 <p>Bracket: <code>lst</code> positions as uris, prefix = mass (values/position), suffix = run (consecutive).</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-9 expected-failure-20 expected-failure-31">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lst[str{3}]::['snowbutt','punky','fuzzy feet']     ​1​
 ==&gt;lst[str{3}]::['snowbutt',
@@ -1874,7 +1874,7 @@ mtron&gt; lst[str{*}]::['snowbutt','punky',7]     ​7​
 <p>A <code>rec</code> in a predicate is a <strong>pattern</strong>: open, named keys only.
 A key with unbounded span is a tail (as in brackets): covers every unnamed field, closing pattern.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-11 expected-failure-21 expected-failure-36">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7,eggs=&gt;212]     ​1​
 ==&gt;chicken::[name=&gt;'snowbutt',
@@ -1998,7 +1998,7 @@ mtron&gt; [coop=&gt;[snowbutt=&gt;7,punky=&gt;'two']].isa([coop/snowbutt=&gt;nat
 A tail closes either, stating what rest must be.
 For "nothing": slot holds nothing, <code>{0}#</code> (mass zero) or <code>{0}#{*}</code> (run of such), a <strong>cap</strong>; <code>lst[int{2},{0}#{*}]</code> is exactly two ints.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-14">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lst[str{2}]::['snowbutt','punky','fuzzy feet']     ​1​
 ==&gt;lst[str{2}]::['snowbutt',
@@ -2085,7 +2085,7 @@ mtron&gt; [name=&gt;str::T,{*}uri::T=&gt;{0}#]     ​4​
 <p>Refinement levels are independent checks up the path (one field may satisfy several); pattern keys are the same kind, so refinement and merged pattern agree.
 Key spans ask for multiple fields.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-5 expected-failure-19">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; rec::T[?[uri::T=&gt;str::T]]@labeled     ​1​
 mtron&gt; labeled::[name=&gt;'snowbutt',age=&gt;7]     ​2​

@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">13</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">12</span><span class="instset-stat-l">rewrites</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -735,18 +735,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               rshift?&lt;=E(C{*}::T){&lt;j&gt;},
               addE?rel{*}&lt;=#(uri::T,#{+}::T,rec{?}::T){&lt;j&gt;}],
              rewrite=&gt;[
-              /m/db/grph/inst/rewrite/gremlin_count?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_sum?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_skip?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_skip_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_order?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_dedup?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_where?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_where_count?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_where_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/edge_arrows?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/grph/inst/rewrite/gremlin_pushdown?code{?}&lt;=code(){&lt;j&gt;}]]@/m/db/grph</code></pre>
+              gremlin_count?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_sum?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_skip?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_skip_limit?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_order?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_dedup?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_limit?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_where?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_where_count?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_where_limit?code{?}&lt;=code(){&lt;j&gt;},
+              edge_arrows?code{?}&lt;=code(){&lt;j&gt;},
+              gremlin_pushdown?code{?}&lt;=code(){&lt;j&gt;}]]@/m/db/grph</code></pre>
                     </div>
                 </div>
             </div>
@@ -917,13 +917,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
               id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
              action=&gt;action_theory::[
-              action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
+              action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
               add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
               scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
               zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
               one=&gt;[{*}id()]],
              monoid_action_b=&gt;monoid_action_theory::[
-              action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
+              action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rel{**}]]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
               add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
               zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
               one=&gt;id(),
@@ -1059,7 +1059,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> adds a labeled edge from the lhs vertex to each target vertex, with optional properties
+    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> adds a labeled edge from the lhs vertex to each target vertex, with optional properties; every edge is type checked against its label&#39;s declared type before any is written
 maps an obj to objs (rng_c = {0,})</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a vertex address or an object carrying its vid" class="text-info">a vertex address or an object carrying its vid</a> <span class="text-light">=&gt;</span> <a href="#the new edges" class="text-success">the new edges</a></pre>
@@ -1314,9 +1314,9 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">edge_arrows</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/edge_arrows?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/edge_arrows[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/edge_arrows?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">edge_arrows?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> multiplies, sums and transposes reads of edges as their arrows, each edge its tail&#39;s address to its head&#39;s
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1329,9 +1329,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s count()-reducer for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1344,9 +1344,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_dedup</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_dedup?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_dedup[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_dedup?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_dedup?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s dedup()-by for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1359,9 +1359,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s limit()-barrier for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1374,9 +1374,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_order</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_order?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_order[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s order()-by for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1389,9 +1389,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_pushdown</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_pushdown?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_pushdown[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_pushdown?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_pushdown?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> compiles a maximal run of Gremlin-backed instructions into one gremlin(...) call
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1404,9 +1404,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_skip</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_skip?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_skip[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_skip?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_skip?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s skip()-barrier for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1419,9 +1419,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_skip_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_skip_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_skip_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_skip_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_skip_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses skip+limit into a single gremlin skip().limit()
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1434,9 +1434,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_sum</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_sum?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_sum[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_sum?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_sum?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s sum()-reducer over an element property
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1449,9 +1449,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_where</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_where?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_where?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s has()-filtering for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1464,9 +1464,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_where_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_where_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_where_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s has().count() filtering-reduction for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1479,9 +1479,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">gremlin_where_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/grph/inst/rewrite/gremlin_where_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/grph/inst/rewrite/gremlin_where_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">gremlin_where_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages gremlin&#39;s has().limit() filtering-barrier for vrtx, edge and label collections
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>

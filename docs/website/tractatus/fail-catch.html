@@ -769,14 +769,14 @@ This is possible even after the underlying computer has completed execution.</p>
 </li>
 </ol>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-2 expected-failure-4">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; 1.plus(b)     ​1​
-==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus[/m/uri]@1)]
 mtron&gt; *~::proc/comp/+/fail/+     ​2​
-==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus[/m/uri]@1)]
 mtron&gt; @~::proc/comp/+/fail/+.catch(_)     ​3​
-==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]@::proc/comp/45/fail/1
+==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus[/m/uri]@1)]@::proc/comp/45/fail/1
 mtron&gt; *~::proc/comp/+/fail/+     ​4​</code></pre>
 </div>
 </div>

@@ -78,30 +78,32 @@ mtron> *~::instset.version().gt(0)
 ```
 Three tables of names, two of them the instset's, resolve by one rule: the nearest declaration wins.
 
-| table              | a name denotes                       | example                                   |
-|--------------------|--------------------------------------|-------------------------------------------|
-| `instset/prefix`   | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
-| `instset/redirect` | a path (a short name)                | `cos` → `/m/inst/cos`                     |
-| `net/prefix`       | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
+| table              | a name denotes                               | example                                   |
+|--------------------|----------------------------------------------|-------------------------------------------|
+| `instset/prefix`   | a scheme alias for an instruction set's root | `math:cos` → `/m/math/inst/cos`           |
+| `instset/redirect` | a big uri                                    | `cos` → `/m/inst/cos`                     |
+| `net/prefix`       | an authority                                 | `//ginger/a` → `ws://ginger.local:8555/a` |
 
-A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, so
-what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
-host is aligned against the network's names, a scheme-less address against the instset's prefixes, and the instset's
-short names are consulted by its resolver; the three slots are disjoint, so the order is unobservable.
+A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, a
+small uri's at its row (`~::instset/redirect/<small>`), never the whole table. A declaration shadows an enclosing one
+until `pop`. An address carrying a host is aligned against the network's names, a scheme-less address against the
+instset's prefixes, and the instset's small uris are consulted by its resolver; the three slots are disjoint, so the
+order is unobservable.
 
-A short name's row is the homes it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that name
-their types alike (modern's and crew's `person/prop`) give the name two homes. The row reads at
-`~::instset/redirect/<name>` and as `*~::instset/redirect>><name>`. A write there replaces the name's homes with a uri
-or a lst of uris, and `-> noobj` unbinds the name.
+A small uri's row is the big uris it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that
+name their types alike (modern's and crew's `person/prop`) give the small uri two big uris. The row reads at
+`~::instset/redirect/<small>` and as `*~::instset/redirect>><small>`. A write there replaces the small uri's big uris
+with a uri or a lst of uris, and `-> noobj` unbinds the small uri. A pushed machine's row lists its own big uris, then
+its parent's.
 
-Which home a name resolves to is a precedence of instruction sets, not of names. `~::instset/precedence` is a lst of
-instruction-set URIs, and a name resolves to its home under the first one listed, a home of the primary vocabulary
-(`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
-`@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a name's homes, or no level writes
-one, the name resolves as it always has: the `/m` home first, then the shortest path, then the text. A pushed machine
-reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own. `~::instset/redirect_version`
-is the version counter of the names and the precedence: every write to either moves it, so a reader holding a copy of
-the table compares it to know the copy is stale. No machine takes a write there.
+Which big uri a small uri resolves to is a precedence of instruction sets, not of small uris. `~::instset/precedence`
+is a lst of instruction-set URIs, and a small uri resolves to its big uri under the first one listed, a big uri of the
+core instruction set (`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
+`@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a small uri's big uris, or no level
+writes one, the small uri resolves as it always has: the `/m` big uri first, then the shortest path, then the text. A
+pushed machine reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own.
+`~::instset/redirect_version` is the version counter of the small uris and the precedence: every write to either moves
+it, so a reader holding a copy of the table compares it to know the copy is stale. No machine takes a write there.
 
 ## instset (instruction memory)
 
@@ -119,8 +121,8 @@ mtron> */m/instset?docq
            {?}sugar=>'custom instruction syntax sugars given to the parser',
            {?}reference=>'the referred instsets by vid, in import order (earlier take...',
            {?}prefix=>'short scheme => the vid it denotes, as import(/m/math, math...',
-           {?}redirect=>'short name => the homes it may denote, uri{*}, the one it r...',
-           {?}redirect_version=>'the version counter of the short names and the precedence: ...',
+           {?}redirect=>'small uri => the big uris it may denote, uri{*}, the one it...',
+           {?}redirect_version=>'the version counter of the small uris and the precedence: e...',
            ...(1 more)],
           desc=>'an aggregate of consts, types, insts, rewrites, and sugars ...']
 ```
@@ -168,8 +170,9 @@ $\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family
 and a domain ranks its candidates over the whole union (an exact range first, then distance along the refinement path,
 on the domain and then the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's
 own `as?uri<=uri`, which datetime's path admits, is outranked and not answered. A patterned name (`*/m/inst/+?dom=int`)
-reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by data memory
-(`plus` → `/m/inst/plus`), after which instruction memory answers the address.
+reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by the machine's
+instset (`plus` → `/m/inst/plus`, its short names at `::instset/redirect`), after which instruction memory responds at the
+address.
 
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->
 <img src="../assets/mach-instset.png" alt="one machine, two memories, one read, drawn as two boxes headed by their types, memory::T and instset::T. An instruction set joins the machine twice: the machine::T vertex sends membership (solid) into instset::T and registration (dashed) into memory::T. memory::T does two things, one row each — a value at an address (/usr/marko/age, value, 29) and a route (the name plus, route, the address /m/inst/plus) — and a dotted line carries that same address across the gap into instset::T. There the query ?nat<=nat admits the int contract (drawn solid) while the address's other candidates, real and str, sit dotted inside a group bracket labeled off nat's path, because the query's domain only reaches down nat's path. Beneath both boxes one read runs — mtron's *id, then network, then memory, then instset (on a miss) — with dotted lines tying each hop to the box it asks." width="100%" style="margin:0.3em 0 0 0"/>
@@ -428,8 +431,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}comp=>'the computers this processor minted, one per evaluation, by...',
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -580,10 +583,10 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/message/sent.plu
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code",
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)'],
           desc=>'the thread base type']
 ```
@@ -615,7 +618,7 @@ mtron> */m/mach/component/memory?docq
 ```
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its `space` entry. A child reads through to its parent's memory. Memory renames no address: the short names
-are the instset's, at `::instset/redirect`, per level, and a relative home is not a row.
+are the instset's, at `::instset/redirect`, per level, and a relative big uri is not a row.
 
 A machine's own addresses are its **machine space**'s: the machine at its location, its parts (`::a::proc`) and its
 data (`::a::/x`). Only a machine with no parent has its space in the index, the root's at `::`. Every other machine's
@@ -625,8 +628,8 @@ opaque pointer to that child's space. An address below a child is handed down th
 and a write fails.
 
 A read of an address $a$ answers the first non-empty of $\mathrm{network}(a)$, $\mathrm{memory}(a)$ and
-$\mathrm{instset}(a)$: the network answers an address carrying an authority a peer declared. Data memory routes names to
-addresses, and instruction memory answers addresses. A read made while answering an instset read (resolving a pattern's
+$\mathrm{instset}(a)$: the network answers an address carrying an authority a peer declared. The instset's short names
+resolve a name to its address, and instruction memory responds at addresses. A read made while answering an instset read (resolving a pattern's
 dom/rng types) is a data read, so instruction memory is not re-entered.
 
 ## network
@@ -808,9 +811,9 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           {?}retrying=>'active reconnects by peer key: failures completed, status w...',
-           last=>'check: time the latest check began; failure: peer and time ...',
            retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
+           last=>'check: time the latest check began; failure: peer and time ...',
+           {?}retrying=>'active reconnects by peer key: failures completed, status w...',
            status=>"the supervisor thread's state: run, pause, or stop"],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]

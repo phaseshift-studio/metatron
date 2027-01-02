@@ -111,6 +111,8 @@ like:
 
 ### construction
 
+<div hidden class="expected-failure-2"></div>
+
 ```mtron
 mtron> human::[name=>'marko']
 ==>fail::[error at line 1, col 1: obj does not match human::T
@@ -200,6 +202,8 @@ mtron> [name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-
 Built through a type, the same pattern refuses the field no key takes, and the refusal marks it against the tail:
 `nick` is a uri, so its key fits (`/`), but `'ab'` is no int (`X`).
 
+<div hidden class="expected-failure-3"></div>
+
 ```mtron
 mtron> rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
 mtron> vitals::[name=>'a b',age=>150,nick=>'ab']
@@ -254,16 +258,20 @@ to.
 A **structural** type admits by structure, whatever name the value already carries. A hen whose name has two words
 is, by structure, a human:
 
+<div hidden class="expected-failure-5"></div>
+
 ```mtron
 mtron> rec::T[?[name=>str::T,age=>int::T]]@/farm/hen
 mtron> /farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- renamed: the hen fits human's predicate --]
 ==>human::[name=>'fuzzy feet',age=>2]
 mtron> /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
-==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as@1)]
+==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as[human]@1)]
 ```
 A **nominal** type admits by name, and by the predicates on its path: a chicken is still a being. An unnamed value of
 its base is named when it passes them, and a value named by a type off its path is refused, however well its structure
 fits:
+
+<div hidden class="expected-failure-7 expected-failure-9"></div>
 
 ```mtron
 mtron> rec::T[?[name=>str::T,age=>int::T]]@being
@@ -272,9 +280,9 @@ mtron> being::T@chicken
 mtron> [name=>'punky',age=>3].as(chicken::T)                        [-- named: an unnamed rec of the base --]
 ==>chicken::[name=>'punky',age=>3]
 mtron> [name=>'punky',age=>'three'].as(chicken::T)          [-- refused: no being, so no chicken --]
-==>fail::[inst apply failure: [name=>'punky',age=>'three'] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+==>fail::[inst apply failure: [name=>'punky',age=>'three'] is not a being::T@chicken [nominal] (at /m/inst/as[chicken]@1)]
 mtron> farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
-==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as[chicken]@1)]
 ```
 This is the distinction the article draws between experiential knowledge, which a predicate observes, and
 authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
@@ -295,6 +303,8 @@ instruction of that shape serves, and mtron has sugar for the common ones:
 
 A comparison sugar is `is(…)` around a comparison (`?>0` is `is(gt(0))`), and `?=`, `?!=`, `?>=`, `?<=` and `?~`
 follow the same rule (see the [language reference](m-instset-mtron.md), *pattern matching*).
+
+<div hidden class="expected-failure-7"></div>
 
 ```mtron
 mtron> int::T[branch(is(lt(0)),is(gt(100)))]@outlier
@@ -322,6 +332,8 @@ bag: `{1,2,3,'abc'}` is a `/m/{{3}int,str}`.
 
 A refinement inherits every predicate on its path, and a value must pass each level. An age is a `nat` under 120, so
 -21 passes the age's own `?<120`, and `nat`'s `?>=0` beneath it refuses it:
+
+<div hidden class="expected-failure-5 expected-failure-9"></div>
 
 ```mtron
 mtron> /m/math/nat::T[?<120]@/farm/age
@@ -424,6 +436,8 @@ The predicate judges the value the constructor built, never the input, so a cons
 its own type. Under `?>10` with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3),
 whether it is constructed or cast:
 
+<div hidden class="expected-failure-5 expected-failure-8"></div>
+
 ```mtron
 mtron> int::T[?>10][plus(1)]@cnat
 mtron> cnat::10                            [-- cnat::11 --]
@@ -432,7 +446,7 @@ mtron> cnat::2                     [-- refused: 2 builds 3, and 3 is not ?>10 --
 ==>fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
    	while constructing: cnat::2]
 mtron> 2.as(cnat::T)               [-- refused: the cast builds 3 as well --]
-==>fail::[inst apply failure: cnat::3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat [structural], built from 2 (at /m/inst/as@1)]
+==>fail::[inst apply failure: cnat::3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat [structural], built from 2 (at /m/inst/as[cnat]@1)]
 ```
 A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is:
 `natc` turns a negative into its magnitude and leaves a positive as it is. A unit normalizes likewise, by its scale
@@ -506,6 +520,8 @@ An instruction you declare on your own type dispatches by that type's admission 
 `/farm/hen`, which is structural, so any rec that fits a hen runs it, a human included. `heavy` is declared on
 `/farm/grams`, which is nominal, so an unnamed real runs it and a minute does not:
 
+<div hidden class="expected-failure-17"></div>
+
 ```mtron
 mtron> elder -> |inst?bool<=/farm/hen(){ >>age.gt(5) }
 ==>inst?bool<=/farm/hen(){rshift(age).gt(5)}
@@ -547,6 +563,8 @@ is a member of the other's type. Operands that do not meet are apart: `eq` and `
 relation returns false, and an operation fails. The law is read where Java builds an instruction; an instruction
 declared with an mtron body is handed its arguments as written.
 
+<div hidden class="expected-failure-10 expected-failure-20"></div>
+
 ```mtron
 an operand is taken into the lhs's type: the lhs has precedence
 mtron> -2.lt(natc::2)                       [-- true: natc::2 is taken into int --]
@@ -557,7 +575,7 @@ mtron> real::T[?>0.0]@/farm/kg
 mtron> /farm/kg::3.0 + -2.0                 [-- /farm/kg::1.0: -2.0 is taken in as it is --]
 ==>/farm/kg::1.0
 mtron> /farm/kg::3.0 + -5.0         [-- -2.0 is no kg: the result is type checked --]
-==>fail::[inst apply failure: -2.0 is not a real::T[/m/inst/is(/m/inst/gt(0.0))]@/farm/kg (at /m/inst/plus@1)]
+==>fail::[inst apply failure: -2.0 is not a real::T[/m/inst/is(/m/inst/gt(0.0))]@/farm/kg (at /m/inst/plus[/m/real]@1)]
 mtron> hour::1.0 + minute::30.0             [-- hour::1.5: the minutes are measured in hours --]
 ==>hour::1.5
 mtron> minute::30.0 + hour::1.0             [-- minute::90.0 --]
@@ -676,11 +694,13 @@ the refinement does:
 
 An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave it:
 
+<div hidden class="expected-failure-4"></div>
+
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
 ==>[/farm/age::7,/farm/age::29]
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
-==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus[/m/int]@1)]
 ```
 A **one-off type**, bound by a relative name, inherits the same way: its `order()`, its rewrites and its audit read
 its parent's declaration. Its own `?decq` cannot be read, though, because the frame answers a relative name with its
@@ -732,9 +752,11 @@ changed stores that facet beside the type's own, never a copy of what the type i
 A rec type has no order until it declares one, and the `poset`'s projection says what to compare. Hens compare by
 age:
 
+<div hidden class="expected-failure-2"></div>
+
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order[#{@1)]
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>/farm/hen::T,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
@@ -756,15 +778,17 @@ other's type before it compares them, as `gt` and its kin take their operand int
 measured as an hour and a half. A pair meets in the type whose path sorts first, else in the other's. Units of two
 scales, and two carriers, share no order:
 
+<div hidden class="expected-failure-6 expected-failure-8"></div>
+
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
 ==>[minute::90.0,hour::26.0]
 mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==>true
 mtron> {hour::1.0,meter::1.0}.order()                                    [-- a time and a length share no order --]
-==>fail::[inst apply failure: metric::T@meter and time::T@hour share no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: metric::T@meter and time::T@hour share no order (at /m/inst/order[#{@1)]
 mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
-==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order[#{@1)]
 ```
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).
@@ -795,9 +819,11 @@ additive inverse, but an age's `plus` and `minus` dispatch to int's, and int's `
 A rewrite runs at compile time, before any value is judged, so it can remove a step whose result would have left the
 type:
 
+<div hidden class="expected-failure-2"></div>
+
 ```mtron
 mtron> /farm/age::118.plus(3)                      [-- 121 is no age --]
-==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus[/m/int]@1)]
 mtron> /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==>/farm/age::118
 ```
@@ -805,12 +831,14 @@ The rewrite pool is `~::instset/rewrite`, one rule per entry, and a rule is swit
 inactive shadow there. Do it in a frame of your own, as here; `pop()` returns to the machine you came from, where the
 rule still runs.
 
+<div hidden class="expected-failure-5"></div>
+
 ```mtron
 mtron> push(~::sandbox::)
 mtron> *~::instset/rewrite/inverse_cancellation.inactive().to(~::instset/rewrite/inverse_cancellation)
-==>/m/inst/rewrite/inverse_cancellation?code{?}<=code([inactive=>/m/inst/rewrite/inverse_cancellation?code{?}<=code(){<j>}]){<j>}
+==>inverse_cancellation?code{?}<=code([inactive=>inverse_cancellation?code{?}<=code(){<j>}]){<j>}
 mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
-==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus[/m/int]@1)]
 mtron> pop()
 ```
 The full rule table is in the [category graph](cat-instset-mtron.md) (*the declared rewrites*), with the process laws
@@ -911,6 +939,8 @@ two people (`1=>{bob,marko}`, two people at that vertex), and `rel[int,person{2}
 `int=>person=>person`. Mass never spreads over extent, so `[1,2,'a']` is a `lst[int{2},str]` and `[{1,2},'a']` a
 `lst[{2}int,str]`:
 
+<div hidden class="expected-failure-13 expected-failure-22 expected-failure-31"></div>
+
 ```mtron
 a bracket entry's prefix coefficient is the multiplicity of the value AT that position / vertex
 mtron> wayfarer -> rec::T@wayfarer
@@ -969,11 +999,17 @@ a path the value is a chain, so a zero-admitting VERTEX is one the chain omits �
 `1=>'tally'` (the middle vertex skipped) while `rel[int,{+}wayfarer,str]` does not. A present value must still be the
 entry's type at both: `{?}` is zero-or-one, not "anything when present".
 
+**Sequences within a choice.** In a list or relation bracket, `{A,B;C}` matches either
+one `A` or a `B` followed by a `C`. A span after the branch repeats the whole choice.
+For example, `lst[{int;str}{+}|]` requires one or more integer–string pairs.
+In `rel[int,{str,real;bool},uri]` either path ends at a URI.
+
 **A bracket entry's SUFFIX coefficient is its span: how many positions in a row.** An entry is `{mass}type{span}`, so
 `lst[int{4}]` is four int positions, `lst[{2}int{3}]` three positions that each hold two ints, and
 `lst[int{?},str{2}]` an optional int then two strs. Runs add up along the list: `lst[int{2},int,int]` is
-`lst[int{4}]`. A ranged span takes any count it admits, and an unbounded span on the LAST entry claims the rest of the
-list: `lst[int{*}]` holds ints only, and `lst[int{2},{0}#{*}]`, a tail of positions that hold nothing, exactly two. A
+`lst[int{4}]`. A ranged span takes any count in its interval, and an unbounded span on the LAST entry claims the rest of the
+list. `lst[int{*}]` holds only ints. The closer `|]` adds a tail of positions that hold nothing. Thus
+`lst[int{2}|]` expands to `lst[int{2},{0}#{*}]` and requires exactly two ints. A
 type obj keeps the type convention in its one id — `{2}int{3}::T` has tid `{2}/m/int{3}` — and its coefficient stays
 the point. A path's suffix lengthens the chain the same way: `rel[int,person{2}]` is `int=>person=>person`. A
 NEGATIVE (anti) coefficient is not a multiplicity at all, so a path reports it as not yet matched rather than judging

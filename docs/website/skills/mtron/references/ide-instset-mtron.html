@@ -799,9 +799,9 @@ mtron&gt; */dev/scratch/command/mvn_clean
 ==&gt;/m/dev/ide/inst/command/runner?result&lt;=(to=&gt;#?dom=str::T){&lt;j&gt;}
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
 ==&gt;fail::[unable to determine inst function:
-   	[[to=&gt;&lt;#?dom=str&gt;::T], &lt;j&gt;, noobj]  =&gt; /m/inst/rshift?&lt;=/m/dev/ide/inst/command/runner?rng=/m/dev/ide/result&amp;dom=#{?}&amp;args=[#?dom=/m/str](output)@&lt;1&gt;   | [inst]
-   	&lt;/m/dev/ide/inst/command/runner?rng=result&amp;dom=#{?}&amp;args=[#?dom=/m/str]&gt;::T  =&gt; &lt;/m/dev/ide/inst/command/runner?rng=result&amp;dom=#{?}&amp;args=[#?dom=/m/str]&gt;::T   |  \_dom
-   	&lt;/m/dev/ide/inst/command/runner?rng=result&amp;dom=#{?}&amp;args=[#?dom=/m/str]&gt;::T ==&gt; [output]   |  \_args]
+   	[[to=&gt;&lt;#?dom=str&gt;::T], &lt;j&gt;, noobj]  =&gt; /m/inst/rshift?&lt;=/m/dev/ide/inst/command/runner[#?dom=/m/str]?rng=/m/dev/ide/result&amp;dom=#{?}(output)@&lt;1&gt;   | [inst]
+   	&lt;/m/dev/ide/inst/command/runner[#?dom=str]?rng=result&amp;dom=#{?}&gt;::T  =&gt; &lt;/m/dev/ide/inst/command/runner[#?dom=str]?rng=result&amp;dom=#{?}&gt;::T   |  \_dom
+   	&lt;/m/dev/ide/inst/command/runner[#?dom=str]?rng=result&amp;dom=#{?}&gt;::T ==&gt; [output]   |  \_args]
 </code></pre>
 <p>The project's uri subgraph (tree) can be displayed using the <code>tree_widget::T</code> widget.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;3, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
@@ -974,8 +974,7 @@ with it, then save (<code>code/N.to</code>).</p>
                                                    └ single src string to src lines
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch/idx/Echo/method/speak &gt;&gt;= [body =&gt;
-         -&lt;'
-'.as(rec::T)&gt;&gt;=(
+         -&lt;'\n'.as(rec::T)&gt;&gt;=(
          [?&gt;2.?&lt;4 =&gt; 'return &quot;marko&quot;;'])&gt;&gt;.
          &gt;-?str&lt;=str{*}('
 ')].explain()

@@ -12,7 +12,10 @@ furi/c/cInt.java               ← coefficient type [min,max]
 furi/C.java                    ← coefficient interface (span, within, plus, mult)
 isa/m/type/Type.java           ← Type interface + Type.Helper
 isa/m/type/Obj.java            ← Obj interface (base of all metatron objects)
-isa/m/type/Call.java           ← Call interface (instruction chain, Ring<Call>)
+isa/m/type/Poly.java           ← common collection operations
+isa/m/type/PolyStruct.java     ← data structures (Lst, Rec, Rel)
+isa/m/type/Call.java           ← executable calls
+isa/m/type/PolyProcess.java    ← Poly and Call (Inst, Code)
 isa/m/type/Inst.java           ← Inst interface (single instruction)
 isa/m/type/Code.java           ← Code interface (multi-inst Call)
 isa/m/type/impl/MType.java     ← MType: concrete Type implementation
@@ -28,6 +31,10 @@ isa/m/parser/mFluent.java      ← Fluent builder + StartLess entry points
 isa/m/mInstSet.java            ← ISA definitions (/m namespace)
 isa/m/mach/type/compiler/Typer.java  ← the typer::T stage; its `check` rec IS the type-check state
 ```
+
+Use `isPolyStruct()` for data traversal and `isPolyProcess()` for calls. Both satisfy `isPoly()`.
+For a process, `elements()` exposes the arguments of an instruction or the instructions of a code.
+Use `atDirect(key)` to inspect a slot without firing a pointer. Iterating unblocked code executes it.
 
 ## Creating types
 

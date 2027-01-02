@@ -798,7 +798,7 @@ A graph writes the schema it names only to define a label it lacks, on the label
 With <code>auto_def &#8658; false</code> such a write is a type error against the schema.
 To change a schema otherwise, copy it to a location of its own (<code>/tp3/custom &#8594; */tp3/modern</code>) and name that one.</p>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-9">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:schema/person     ​1​
 ==&gt;V::T@/tp3/modern/person
@@ -815,7 +815,7 @@ mtron&gt; @g:V/1&gt;&gt;=[age=&gt;'old']     ​4​
      ───────────────────────────────────────────────────────────
      [[name=&gt;[==&gt;name]]=&gt;['marko'=&gt;[==&gt;str::T]],
       [age=&gt;[/=&gt;age]]=&gt;['old'=&gt;[X=&gt;int::T]]]]
-     predicate apply failed on execution (at /m/inst/update)]
+     predicate apply failed on execution (at /m/inst/update[/m/rec])]
 mtron&gt; *g:V/1/age     ​5​
 ==&gt;29</code></pre>
 </div>

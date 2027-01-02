@@ -774,7 +774,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
 <pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
 ...
 mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
-==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@4)]
 </code></pre>
 <h3 id="sec-a-simple-theory">A Simple Theory</h3>
 <p>[To be written: monoid_theory. The roles op and id, the laws monoidic and unit, each stated as a rule in mtron, and the
@@ -879,7 +879,7 @@ state these facts about themselves:</p>
             op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
             id=&gt;1],
            right_monoid_action=&gt;right_monoid_action_theory::[
-            action=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&amp;args=[/m/int]&gt;,
+            action=&gt;!*&lt;/m/inst/plus[/m/int]?rng=/m/int&amp;dom=/m/int&gt;,
             monoid=&gt;add_monoid],
            poset=&gt;poset_theory::[order=&gt;id()]]]
 </code></pre>
@@ -1027,13 +1027,13 @@ mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
             op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
             id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
            action=&gt;action_theory::[
-            action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
+            action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
             scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;[{*}id()]],
            monoid_action_b=&gt;monoid_action_theory::[
-            action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
+            action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rel{**}]]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
             add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
             zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
             one=&gt;id(),

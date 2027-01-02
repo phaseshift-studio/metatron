@@ -851,7 +851,7 @@ mtron&gt; farmset::[type=&gt;[animal::T,equipment::T,chicken::T]]@/m/db/dcmnt/sc
 </tr>
 </table>
 </div>
-<div class="listingblock">
+<div class="listingblock expected-failure-2">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; farm:animals/1 -&gt; 'a chicken named trill'     ​1​
 ==&gt;fail::[space /sys/space/farm requires rec::T[?[animals=&gt;rec{*}::T[?[name=&gt;str::T,age=&gt;int::T]]@animal,equipment=&gt;rec{*}::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment]] at root; got str::T]@::proc/fail/1

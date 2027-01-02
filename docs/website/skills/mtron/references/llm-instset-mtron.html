@@ -688,7 +688,7 @@ mtron&gt; model::[provider=&gt; ollama,
                protocol=&gt; ollama,
                host    =&gt; &lt;http://localhost:11434&gt;,
                llm     =&gt; &lt;qwen3.5:4b&gt;]@qwen3
-==&gt;fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor) [SocketChannelImpl&lt;204&gt;]']['java.net.ConnectException [SocketChannelImpl&lt;204&gt;]']['fail']['fail']['fail']
+==&gt;fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor[#{*}]) [SocketChannelImpl&lt;204&gt;]']['java.net.ConnectException [SocketChannelImpl&lt;204&gt;]']['fail']['fail']['fail']
    	while constructing: model::[provider=&gt;ollama,protocol=&gt;ollama,host=&gt;http://localhost:11434,llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3]
 mtron&gt; agent::[name    =&gt; 'chatter',
                root    =&gt; /usr/chatter,
@@ -704,7 +704,7 @@ mtron&gt; agent::[name    =&gt; 'chatter',
 <p>Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
 the workspace and a chat feature. Then:</p>
 <pre><code class="language-mtron">mtron&gt; @chatter.chat('what is the meaning of nothing?')
-==&gt;fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat@1)]
+==&gt;fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat[/m/str,/m/rec{@1)]
 </code></pre>
 <p>The <code>/usr/chatter/#</code> space serves as the default location for features to store their various constructions.</p>
 <pre><code class="language-mtron">mtron&gt; */usr/chatter/chat_result/+
@@ -842,7 +842,8 @@ give); an http(s) client sends its <code>header</code> with every request.</p>
            }
          }}}
        &quot;&quot;&quot;.as(json::T).as(rec::T)&gt;&gt;mcpServers/local.as(json::T)@/usr/ai/mcp/local_cfg
-==&gt;fail::[inst apply failure: unable to convert rec::T to mcpclient (at /m/inst/as) [webInstSet&lt;741&gt;]][unable to convert rec::T to mcpclient [webInstSet&lt;741&gt;]]
+==&gt;
+   json::'{&quot;type&quot;:&quot;streamable-http&quot;,&quot;url&quot;:&quot;http://localhost:8777/mcp&quot;,&quot;headers&quot;:{}}'
 </code></pre>
 <p>That value is a <code>json::T</code> str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:</p>

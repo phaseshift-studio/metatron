@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">8</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">consts</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/dckr-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/dckr-instset-mtron.md">md</a></div>
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -879,13 +879,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                     id=&gt;[id()=&gt;id()]],
                    monoid_action_a=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                    action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
                     monoid=&gt;add_monoid],
                    monoid_action_b=&gt;monoid_action_theory::[
-                    action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                    action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                     add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                     zero=&gt;[=&gt;],
                     one=&gt;id(),
@@ -989,13 +989,13 @@ matches docker_compose::T</code></pre>
                       op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                       id=&gt;[id()=&gt;id()]],
                      monoid_action_a=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                      action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
                       monoid=&gt;add_monoid],
                      monoid_action_b=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                      action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
@@ -1078,7 +1078,7 @@ matches docker_container::T</code></pre>
    op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   action=&gt;action_theory::[
-   action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+   action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
    zero=&gt;&lt;noobj&gt;,
@@ -1092,13 +1092,13 @@ matches docker_container::T</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
@@ -1212,13 +1212,13 @@ matches docker_container::T</code></pre>
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -1320,13 +1320,13 @@ matches dckrevent::T</code></pre>
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -1430,13 +1430,13 @@ matches docker_image::T</code></pre>
                      op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                      id=&gt;[id()=&gt;id()]],
                     monoid_action_a=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                     action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
                      monoid=&gt;add_monoid],
                     monoid_action_b=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                     action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
@@ -1536,13 +1536,13 @@ matches docker_image::T</code></pre>
                      op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                      id=&gt;[id()=&gt;id()]],
                     monoid_action_a=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                     action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
                      monoid=&gt;add_monoid],
                     monoid_action_b=&gt;monoid_action_theory::[
-                     action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                     action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                      zero=&gt;[=&gt;],
                      one=&gt;id(),
@@ -1640,13 +1640,13 @@ matches docker_image::T</code></pre>
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),

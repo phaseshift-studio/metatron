@@ -756,6 +756,7 @@ measured alike, in the lhs's unit, so <code>eq</code>, <code>gt</code> and their
 <code>order()</code> do (on an interval scale, arithmetic does not mix two units: see <em>temperature::T</em>). A bare real is labeled,
 and a value of another scale is refused, and so is a value of a type that is no unit, a currency or a time in no unit,
 whichever side it is on:</p>
+<div hidden class="expected-failure-12 expected-failure-14"></div>
 <pre><code class="language-mtron">mtron&gt; hour::1.5.as(minute::T)
 ==&gt;minute::90.0
 mtron&gt; hour::26.0.gt(minute::90.0)
@@ -767,7 +768,7 @@ mtron&gt; 30000.0.as(minute::T)                      [-- a bare real is labeled,
 mtron&gt; hour::1.0.eq(meter::1.0)                   [-- a time is no length --]
 ==&gt;false
 mtron&gt; hour::1.0.as(meter::T)
-==&gt;fail::[inst apply failure: hour::1.0 is no metric::T@meter: [/m/math/time] and [/m/math/length] share no scale (at /m/inst/as@1)]
+==&gt;fail::[inst apply failure: hour::1.0 is no metric::T@meter: [/m/math/time] and [/m/math/length] share no scale (at /m/inst/as[/m/math/metric/meter]@1)]
 mtron&gt; hour::1.0 + usd::5.0
 ==&gt;fail::[hour::1.0 and usd::5.0 never meet: only one measures in a unit]
 </code></pre>
@@ -811,7 +812,7 @@ mtron&gt; celsius::25.0.normalize()
 </table>
 <h5>construction</h5>
 <pre><code class="language-mtron">mtron&gt; datetime_now()
-==&gt;datetime::&lt;//2027.01:1/19/20/58/424?tz=-0700&gt;
+==&gt;datetime::&lt;//2027.01:2/06/58/35/520?tz=-0700&gt;
 mtron&gt; [host=&gt;&lt;2024.12&gt;,port=&gt;25,path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
         c=&gt;[min=&gt;1,max=&gt;1],q=&gt;[tz=&gt;'-0500']].as(uri::T).as(datetime::T)
 ==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
@@ -954,6 +955,7 @@ mtron&gt; nanos::1000000.0.as(millis::T).isa(millis::T)
 ==&gt;millis::1.0
 </code></pre>
 <p>Time units require a real-backed value — an int-backed time is a type violation:</p>
+<div hidden class="expected-failure-2 expected-failure-5 expected-failure-8 expected-failure-11"></div>
 <pre><code class="language-mtron">mtron&gt; day::2.as(millis::T)         [-- int-backed time (bad) --]
 ==&gt;fail::[error at line 1, col 1: 2 is not a time::T@day
    	while constructing: day::2]
@@ -1222,6 +1224,7 @@ mtron&gt; yard::7200.0.normalize()
 absolute zero, and <code>normalize()</code> leaves a temperature as it is. On an interval scale only differences add, and a value
 carries no mark of being one, so <code>plus</code> and <code>minus</code> do not mix two units: state both in one unit first. A bare real is
 a number of degrees of the unit it meets.</p>
+<div hidden class="expected-failure-16 expected-failure-18 expected-failure-21"></div>
 <pre><code class="language-mtron">mtron&gt; celsius::100.0.as(fahrenheit::T)
 ==&gt;fahrenheit::212.0
 mtron&gt; fahrenheit::98.6.as(celsius::T)

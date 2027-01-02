@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">19</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.md">md</a></div>
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -718,25 +718,25 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                   {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
              inst=&gt;[sql?rec{*}&lt;=tblespace(str::T){&lt;j&gt;}],
              rewrite=&gt;[
-              /m/db/tble/inst/rewrite/sql_count?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_sum?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_sum_column?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_mean?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_offset?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_count?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_order?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_order_offset?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_offset?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_where_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_select?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_order?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_distinct?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_kv_count?code{?}&lt;=code(){&lt;j&gt;},
-              /m/db/tble/inst/rewrite/sql_kv_limit?code{?}&lt;=code(){&lt;j&gt;}]]@/m/db/tble</code></pre>
+              sql_count?code{?}&lt;=code(){&lt;j&gt;},
+              sql_sum?code{?}&lt;=code(){&lt;j&gt;},
+              sql_sum_column?code{?}&lt;=code(){&lt;j&gt;},
+              sql_mean?code{?}&lt;=code(){&lt;j&gt;},
+              sql_limit?code{?}&lt;=code(){&lt;j&gt;},
+              sql_offset?code{?}&lt;=code(){&lt;j&gt;},
+              sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_count?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_order?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_order_offset?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_limit?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_offset?code{?}&lt;=code(){&lt;j&gt;},
+              sql_where_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
+              sql_select?code{?}&lt;=code(){&lt;j&gt;},
+              sql_order?code{?}&lt;=code(){&lt;j&gt;},
+              sql_distinct?code{?}&lt;=code(){&lt;j&gt;},
+              sql_kv_count?code{?}&lt;=code(){&lt;j&gt;},
+              sql_kv_limit?code{?}&lt;=code(){&lt;j&gt;}]]@/m/db/tble</code></pre>
                     </div>
                 </div>
             </div>
@@ -922,9 +922,9 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">sql_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT COUNT(*) to count rows in a table
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -937,9 +937,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_distinct</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_distinct?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_distinct[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_distinct?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_distinct?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT DISTINCT to deduplicate rows in the database
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -952,9 +952,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_kv_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_kv_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_kv_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_kv_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_kv_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT COUNT(*) FROM kv_store with LIKE-based pattern matching
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -967,9 +967,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_kv_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_kv_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_kv_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_kv_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_kv_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... FROM kv_store ... LIMIT n to avoid loading all KV entries
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -982,9 +982,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... LIMIT to take first n rows from a table
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -997,9 +997,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_mean</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_mean?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_mean[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_mean?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_mean?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT AVG(column) to average entries in a table column
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1012,9 +1012,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_offset</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_offset?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_offset[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... OFFSET to skip first n rows from a table
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1027,9 +1027,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_offset_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_offset_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_offset_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses offset and limit into a single native SELECT ... LIMIT n OFFSET m
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1042,9 +1042,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_order</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_order?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_order[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... ORDER BY to sort rows in the database
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1057,9 +1057,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_select</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_select?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_select[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_select?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_select?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT col1, col2 FROM table to narrow a projection&#39;s read
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1072,9 +1072,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_sum</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_sum?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_sum[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_sum?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_sum?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT SUM(column) to sum entries in a table column
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1087,9 +1087,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_sum_column</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_sum_column?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_sum_column[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_sum_column?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_sum_column?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT SUM(column) to sum entries in a table column
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1102,9 +1102,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... WHERE to filter rows in a table
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1117,9 +1117,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT COUNT(*) ... WHERE to count filtered rows
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1132,9 +1132,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages native SELECT ... WHERE ... LIMIT to filter and limit rows in a table
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1147,9 +1147,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_offset</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_offset?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_offset[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses where and offset into a single native SELECT ... WHERE ... OFFSET n
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1162,9 +1162,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_offset_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_offset_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_offset_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_offset_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_offset_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses where, offset, and limit into a single native SELECT ... WHERE ... LIMIT n OFFSET m
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1177,9 +1177,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_order</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_order?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_order[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_order?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses where and order into a single native SELECT ... WHERE ... ORDER BY
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -1192,9 +1192,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">sql_where_order_offset</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_order_offset?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/tble/inst/rewrite/sql_where_order_offset[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/tble/inst/rewrite/sql_where_order_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">sql_where_order_offset?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> fuses where, order, and offset into a single native SELECT ... WHERE ... ORDER BY ... OFFSET n
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>

@@ -829,7 +829,7 @@ theory. Here's how you can find out why, even if the collection has grown since 
 mtron&gt; import(/m/strct,strct)
 ...
 mtron&gt; */m/theory/+.-&lt;[tid()=&gt;vid()]&gt;-.as(/m/strct/pipe_str::T)
-==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@3)]
 </code></pre>
 <p>Look for the path from <code>rig_theory</code> through <code>ring_theory</code> to <code>polynomial_theory</code>. The diagram comes from
 the same template we used for runners. Each theory contributes an edge from the type it refines (<code>tid()</code>)
@@ -932,7 +932,7 @@ the link text and its destination through the conversion.</p>
 </code></pre>
 <p>Now take the theory diagram from earlier and ask for HTML. Here are the first few lines.</p>
 <pre><code class="language-mtron">mtron&gt; */m/theory/+.-&lt;[tid()=&gt;vid()]&gt;-.as(pipe_str::T).as(html::T)
-==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@3)]
 </code></pre>
 <p>I learned to check the actual result at each step. In the docs machine I first got a record labeled
 <code>pipe_str</code> where I expected to see a tree. Importing <code>/m/strct</code> made the converter available. Seeing

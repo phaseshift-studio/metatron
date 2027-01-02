@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">4</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">10</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.md">md</a></div>
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -712,6 +712,20 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
+             type=&gt;[
+              /m/space::T[?[{?}script=&gt;[uri::T=&gt;uri::T]]][ctor?fsspace&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/space/fsspace,
+              /m/space::T[][ctor?serialspace&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/space/serialspace,
+              rec::T[?[
+               level=&gt;union(info,trace,warn,error,debug),
+               source=&gt;#::T,
+               message=&gt;str::T]]@/m/sys/log_entry,
+              uri::T[][ctor?dir&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/dir,
+              uri::T[][ctor?file&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/file,
+              file::T@/m/dev/dckr/image],
+             const=&gt;[thread_executor::[stop=&gt;[
+                                        !*/sys/thread/1698c910,
+                                        !*/sys/thread/0601b5db],
+                                       run=&gt;[!*/sys/thread/main]]@/sys/thread/executor],
              inst=&gt;[
               as?bytes&lt;=uri(bytes::T){&lt;j&gt;},
               as?image&lt;=bytes(image::T,else(1.0)){&lt;j&gt;},
@@ -728,21 +742,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               bash?lst[str]&lt;=(cmd=&gt;str::T,{?}timeout=&gt;union(time::T,int::T)){&lt;j&gt;},
               sleep?A{?}&lt;=A{?}(time::T){&lt;j&gt;},
               stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;},
-              stdin?str&lt;=(){&lt;j&gt;}],
-             const=&gt;[thread_executor::[stop=&gt;[
-                                        !*/sys/thread/65dcf7a1,
-                                        !*/sys/thread/e7fd1ba9],
-                                       run=&gt;[!*/sys/thread/main]]@/sys/thread/executor],
-             type=&gt;[
-              /m/space::T[?[{?}script=&gt;[uri::T=&gt;uri::T]]][ctor?fsspace&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/space/fsspace,
-              /m/space::T[][ctor?serialspace&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/space/serialspace,
-              rec::T[?[
-               level=&gt;union(info,trace,warn,error,debug),
-               source=&gt;#::T,
-               message=&gt;str::T]]@/m/sys/log_entry,
-              uri::T[][ctor?dir&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/dir,
-              uri::T[][ctor?file&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/file,
-              file::T@/m/dev/dckr/image]]@/m/sys</code></pre>
+              stdin?str&lt;=(){&lt;j&gt;}]]@/m/sys</code></pre>
                     </div>
                 </div>
             </div>
@@ -872,7 +872,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                action=&gt;action_theory::[
-                action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;&lt;noobj&gt;,
@@ -886,13 +886,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
@@ -979,7 +979,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                  id=&gt;&lt;&gt;],
                 action=&gt;action_theory::[
-                 action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                 action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                  zero=&gt;&lt;noobj&gt;,
@@ -993,13 +993,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                  id=&gt;&lt;&gt;],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  zero=&gt;&lt;noobj&gt;,
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  zero=&gt;&lt;noobj&gt;,
                  one=&gt;id(),
@@ -1086,7 +1086,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                   id=&gt;&lt;&gt;],
                  action=&gt;action_theory::[
-                  action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                  action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                   scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                   zero=&gt;&lt;noobj&gt;,
@@ -1100,13 +1100,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                   id=&gt;&lt;&gt;],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                   zero=&gt;&lt;noobj&gt;,
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                   zero=&gt;&lt;noobj&gt;,
                   one=&gt;id(),
@@ -1215,13 +1215,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                       op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                       id=&gt;[id()=&gt;id()]],
                      monoid_action_a=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                      action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
                       monoid=&gt;add_monoid],
                      monoid_action_b=&gt;monoid_action_theory::[
-                      action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                      action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                       add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                       zero=&gt;[=&gt;],
                       one=&gt;id(),
@@ -1378,9 +1378,9 @@ if both min and max are provided, then those lines are removed and the text is i
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe an obj (optional)" class="text-info">maybe an obj (optional)</a> <span class="text-light">=&gt;</span> <a href="#a status report on the write" class="text-success">a status report on the write</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the location to insert (or start to overwrite)'" class="text-info">&#39;the location to insert (or start to overwrite)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the text to add to the file'" class="text-info">&#39;the text to add to the file&#39;</a>
   <a href="#file" class="text-light">file</a> <span class="text-light">=&gt;</span> <a href="#'a reference to a fsspace file'" class="text-info">&#39;a reference to a fsspace file&#39;</a>
-  <a href="#text" class="text-light">text</a> <span class="text-light">=&gt;</span> <a href="#'the text to add to the file'" class="text-info">&#39;the text to add to the file&#39;</a>
+  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the location to insert (or start to overwrite)'" class="text-info">&#39;the location to insert (or start to overwrite)&#39;</a>
   <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#'the location to stop overwriting'" class="text-info">&#39;the location to stop overwriting&#39;</a>
 </pre>
 </div>
@@ -1403,11 +1403,11 @@ if both min and max are provided, then those lines are removed and the text is i
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe an obj (optional)" class="text-info">maybe an obj (optional)</a> <span class="text-light">=&gt;</span> <a href="#a lst of all files whose path matches str regex" class="text-success">a lst of all files whose path matches str regex</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a regex or plain string to match file paths against'" class="text-info">&#39;a regex or plain string to match file paths against&#39;</a>
-  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root directory for searching (default: current working directory -- <fs:.>)'" class="text-info">&#39;the root directory for searching (default: current working directory -- &lt;fs:.&gt;)&#39;</a>
-  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#'the max number of results to return (default: 50)'" class="text-info">&#39;the max number of results to return (default: 50)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}pattern" class="text-light">{?}pattern</a> <span class="text-light">=&gt;</span> <a href="#'if the search string should be treated as a regex pattern (default: false)'" class="text-info">&#39;if the search string should be treated as a regex pattern (default: false)&#39;</a>
   <a href="#{?}depth" class="text-light">{?}depth</a> <span class="text-light">=&gt;</span> <a href="#'the max depth to search directories (default: 50)'" class="text-info">&#39;the max depth to search directories (default: 50)&#39;</a>
-  <a href="#{?}pattern" class="text-light">{?}pattern</a> <span class="text-light">=&gt;</span> <a href="#'if the search string should be treated as a regex pattern (default: false)'" class="text-info">&#39;if the search string should be treated as a regex pattern (default: false)&#39;</a>
+  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#'the max number of results to return (default: 50)'" class="text-info">&#39;the max number of results to return (default: 50)&#39;</a>
+  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root directory for searching (default: current working directory -- <fs:.>)'" class="text-info">&#39;the root directory for searching (default: current working directory -- &lt;fs:.&gt;)&#39;</a>
+  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#'a regex or plain string to match file paths against'" class="text-info">&#39;a regex or plain string to match file paths against&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__sys__inst__read_file">
@@ -1432,9 +1432,9 @@ if only a min is provided, then the file is read from that line till the end.
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#maybe an obj (optional)" class="text-info">maybe an obj (optional)</a> <span class="text-light">=&gt;</span> <a href="#read file indexed lines" class="text-success">read file indexed lines</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}min" class="text-light">{?}min</a> <span class="text-light">=&gt;</span> <a href="#'the start line to read'" class="text-info">&#39;the start line to read&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#'the end line to read'" class="text-info">&#39;the end line to read&#39;</a>
   <a href="#file" class="text-light">file</a> <span class="text-light">=&gt;</span> <a href="#'a reference to a fsspace file'" class="text-info">&#39;a reference to a fsspace file&#39;</a>
-  <a href="#{?}max" class="text-light">{?}max</a> <span class="text-light">=&gt;</span> <a href="#'the end line to read'" class="text-info">&#39;the end line to read&#39;</a>
+  <a href="#{?}min" class="text-light">{?}min</a> <span class="text-light">=&gt;</span> <a href="#'the start line to read'" class="text-info">&#39;the start line to read&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__sys__inst__redirect">

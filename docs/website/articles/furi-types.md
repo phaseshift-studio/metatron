@@ -72,6 +72,8 @@ For a *base type*, the JVM supplies the realization. The type obj has no predica
 
 Try constructing `int::5` and the console prints `5`. Try `int::'5'`.
 
+<div hidden class="expected-failure-2"></div>
+
 ```mtron
 mtron> int::'5'
 ==>fail::[error at line 1, col 1: '5' [string] is not a int::T

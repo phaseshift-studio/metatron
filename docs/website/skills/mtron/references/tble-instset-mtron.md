@@ -303,16 +303,16 @@ mtron> */m/db/tble?docq
                                 {?}schema=>[location=>uri::T,{?}auto_def=>bool::T]]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace],
            inst=>[sql?rec{*}<=tblespace(str::T){<j>}],
            rewrite=>[
-            /m/db/tble/inst/rewrite/sql_count?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_sum?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_sum_column?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_mean?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_limit?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_offset?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_offset_limit?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_where?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_where_count?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_where_order?code{?}<=code(){<j>},
+            sql_count?code{?}<=code(){<j>},
+            sql_sum?code{?}<=code(){<j>},
+            sql_sum_column?code{?}<=code(){<j>},
+            sql_mean?code{?}<=code(){<j>},
+            sql_limit?code{?}<=code(){<j>},
+            sql_offset?code{?}<=code(){<j>},
+            sql_offset_limit?code{?}<=code(){<j>},
+            sql_where?code{?}<=code(){<j>},
+            sql_where_count?code{?}<=code(){<j>},
+            sql_where_order?code{?}<=code(){<j>},
             ...(9 more)]]@/m/db/tble,
           desc=>'relational tables, typed rows, and SQL rewrites within the ...',
           example=>['*acme:customer.where[person=>[name=>_=>age=>?>29]]'],
@@ -498,9 +498,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/55
+==>[body=>'a note with a database-assigned key']@tbledoc:note/57
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/56
+==>[body=>'another one']@tbledoc:note/58
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -558,6 +558,8 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>54
 ==>55
 ==>56
+==>57
+==>58
 ```
 ## taking the space down
 

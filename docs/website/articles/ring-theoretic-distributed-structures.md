@@ -169,16 +169,16 @@ machine (the coordinator).
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> [//0,//1].clstr:harvest()
-==>[//0=>ws://localhost:46429/mtron,
-    //1=>ws://localhost:38941/mtron]
+==>[//0=>ws://localhost:34071/mtron,
+    //1=>ws://localhost:34125/mtron]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:46429/mtron,
-    //1=>ws://localhost:38941/mtron]
+==>[//0=>ws://localhost:34071/mtron,
+    //1=>ws://localhost:34125/mtron]
 mtron> *//0::net/prefix
 ==>[=>]
 mtron> *//1::net/prefix
@@ -300,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[2991,//0/data/weather]
-==>[2378,//0/data/weather]
-==>[4499,//0/data/weather]
-==>[1399,//0/data/weather]
-==>[8039,//0/data/weather]
-==>[9854,//0/data/weather]
-==>[5894,//0/data/weather]
-==>[2206,//0/data/weather]
-==>[1934,//1/data/weather]
-==>[2174,//1/data/weather]
+==>[9539,//1/data/weather]
+==>[7470,//0/data/weather]
+==>[3950,//0/data/weather]
+==>[6066,//0/data/weather]
+==>[394,//1/data/weather]
+==>[5483,//0/data/weather]
+==>[6447,//0/data/weather]
+==>[1562,//1/data/weather]
+==>[2338,//0/data/weather]
+==>[7215,//1/data/weather]
 ```
 </aside>
 
@@ -496,14 +496,14 @@ mtron> *</data/weather/+/>.(station=>rel::T){
        }.sum?rec<=rec{*}().to(by_reading)
 ==>[16=>{mesa_ridge,santa_fe},
     18=>{mesa_ridge,santa_fe},
-    21=>taos,
-    15=>santa_fe,
-    31=>nvidia_blackwell,
-    32=>nvidia_blackwell,
-    17=>mesa_ridge,
     22=>taos,
+    31=>nvidia_blackwell,
+    17=>mesa_ridge,
+    21=>taos,
     23=>taos,
-    30=>nvidia_blackwell]
+    15=>santa_fe,
+    30=>nvidia_blackwell,
+    32=>nvidia_blackwell]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)
@@ -1085,13 +1085,13 @@ each step's converse. Reversing the list alone suffices when the steps are self-
 mtron> [1,plus(2),plus(3)]>|
 ==>6
 mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
-==>7
 ==>6
+==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>6
 ==>5
-==>8
+==>6
 ==>7
+==>8
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list

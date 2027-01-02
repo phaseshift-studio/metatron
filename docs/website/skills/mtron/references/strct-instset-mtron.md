@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Nine experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.
+  Ten experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.
 ---
 
 # Structure Instruction Set
@@ -476,6 +476,137 @@ mtron> [[[3{4}]]{2}]{3} >=<>=<>=< +100
     [[103,103,103,103],[103,103,103,103]]]
 ```
 **Experiment.** Replace `+100` with `({0,3}plus(100))`. What occupies each cell now?
+
+</experiment>
+
+<experiment id="depth">
+
+## From depth to multiplicity
+
+**Kernel.** $S(x)=[x,x]$. A split puts two copies of its input in a list.
+A merge releases the two copies into a stream. For two identity branches,
+`branch(_,_)` compresses the split and merge into one instruction.
+
+```mtron
+mtron> import(/m/strct,strct)
+...
+mtron> 1.split([_,_])
+==>[1,1]
+mtron> 1.split([_,_]).merge()
+==>{2}1
+mtron> 1.branch(_,_)
+==>{2}1
+```
+**Two triangles.** The span `{0,5}` exposes every stage of construction,
+beginning with the seed. Each row doubles the number of leaves. At depth five,
+32 copies of `1` occupy distinct positions.
+
+```mtron
+mtron> 1.{0,5}split([_,_])
+==>1
+==>[1,1]
+==>[[1,1],[1,1]]
+==>[[[1,1],[1,1]],[[1,1],[1,1]]]
+==>[[[[1,1],[1,1]],[[1,1],[1,1]]],
+    [[[1,1],[1,1]],[[1,1],[1,1]]]]
+==>[[
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]],
+    [
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]]]
+```
+Moving the interval span from `split()` to `merge()` turns the triangle upside
+down. The first row now contains the entire tree. Each successive row loses
+one layer of brackets.
+
+```mtron
+mtron> 1.{5}split([_,_]).{0,5}merge()
+==>[[
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]],
+    [
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]]]
+==>{2}[[[[1,1],[1,1]],[[1,1],[1,1]]],
+       [[[1,1],[1,1]],[[1,1],[1,1]]]]
+==>{4}[[[1,1],[1,1]],[[1,1],[1,1]]]
+==>{8}[[1,1],[1,1]]
+==>{16}[1,1]
+==>{32}1
+```
+**Leaves and copies.** Grouping by subtree puts one copy in the key and its
+multiplicity in the value. Merging the key down to its leaves gives the first
+count in each pair. The second counts copies of that subtree.
+
+```mtron
+mtron> 1.{5}split([_,_]).{0,5}merge().
+         group([_=>count()]).-<.
+         split([dom().{5}merge().count(),rng()])
+==>[32,1]
+==>[16,2]
+==>[8,4]
+==>[4,8]
+==>[2,16]
+==>[1,32]
+```
+The same computation draws the two triangles. Replace each count with
+a sum of strings. Each leaf contributes one block on the left and each
+copy contributes one on the right. The last 32 characters of the padded
+left bar align the rows at the divider.
+
+<div hidden data-thumbnail="==&gt;&#39;████████████████████████████████ │ █&#39;&#10;==&gt;&#39;                ████████████████ │ ██&#39;&#10;==&gt;&#39;                        ████████ │ ████&#39;&#10;==&gt;&#39;                            ████ │ ████████&#39;&#10;==&gt;&#39;                              ██ │ ████████████████&#39;&#10;==&gt;&#39;                               █ │ ████████████████████████████████&#39;"></div>
+
+```mtron
+mtron> 1.{5}split([_,_]).{0,5}merge().
+         group([_=>map('█').sum?str<=str{*}()]).-<.
+         split([dom().{5}merge().map('█').
+                  sum?str<=str{*}({32}' '.sum()).
+                  select('.{32}$').>>0,
+                ' │ ',rng()]).
+         (row=>lst::T){*row>>0.plus(*row>>1).plus(*row>>2)}
+==>'████████████████████████████████ │ █'
+==>'                ████████████████ │ ██'
+==>'                        ████████ │ ████'
+==>'                            ████ │ ████████'
+==>'                              ██ │ ████████████████'
+==>'                               █ │ ████████████████████████████████'
+```
+After two merges, the single printed subtree has eight leaves. Its point
+coefficient is four. The product is still $4 \cdot 8=32$. At every stage,
+the point coefficient $p$ and the remaining depth $d$ satisfy $p \cdot 2^d=32$.
+
+**Purely structural arithmetic.** Let $\Delta$ denote `split([_,_])`,
+$\nabla$ denote `merge()`, and $I$ denote `id()`. Composition reads from left to right.
+
+```mtron
+mtron> 1.{5}split([_,_]).{5}merge()
+==>{32}1
+mtron> 1.{5}branch(_,_)
+==>{32}1
+```
+$$
+\underbrace{\Delta^n}_{\text{construct the tree}}
+\underbrace{\nabla^n}_{\text{collapse the tree}}
+=
+\underbrace{(\Delta\nabla)^n}_{\text{collapse at each step}}
+= 2^n I.
+$$
+
+Each split creates two identical subtrees. Merging the pair doubles the
+multiplicity of either one, so $\Delta\nabla=2I$. Removing the innermost
+pair of operators from $\Delta^n\nabla^n$ leaves $2\Delta^{n-1}\nabla^{n-1}$.
+Repeating this step gives $2^n I$.
+
+The number of branches supplies the base, the span supplies the exponent,
+and the point coefficient records the result. Even a string can carry it.
+
+```mtron
+mtron> 'leaf'.{5}branch(_,_)
+==>{32}'leaf'
+```
+**Experiment.** Replace `[_,_]` with `[_,_,_]`. After two merges, what point
+coefficient and depth account for the 243 leaves?
 
 </experiment>
 

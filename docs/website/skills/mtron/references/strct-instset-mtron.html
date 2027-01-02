@@ -670,7 +670,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="skill-doc mb-4">
         <h1 class="skill-title mb-1">strct instruction set</h1>
-        <small>Nine experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.</small><br/>
+        <small>Ten experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.</small><br/>
         <a href="strct-instset-mtron.md" class="text-decoration-none text-light small"><i class="bi bi-file-earmark-code me-1"></i>strct-instset-mtron.md</a>
     </div>
     <div class="markdown-body">
@@ -1065,6 +1065,115 @@ One <code>&gt;=&lt;</code> applies the conversion to each layer. Three reach the
     [[103,103,103,103],[103,103,103,103]]]
 </code></pre>
 <p><strong>Experiment.</strong> Replace <code>+100</code> with <code>({0,3}plus(100))</code>. What occupies each cell now?</p>
+</experiment>
+<experiment id="depth">
+<h3>From depth to multiplicity</h3>
+<p><strong>Kernel.</strong> \(S(x)=[x,x]\). A split puts two copies of its input in a list.
+A merge releases the two copies into a stream. For two identity branches,
+<code>branch(_,_)</code> compresses the split and merge into one instruction.</p>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; 1.split([_,_])
+==&gt;[1,1]
+mtron&gt; 1.split([_,_]).merge()
+==&gt;{2}1
+mtron&gt; 1.branch(_,_)
+==&gt;{2}1
+</code></pre>
+<p><strong>Two triangles.</strong> The span <code>{0,5}</code> exposes every stage of construction,
+beginning with the seed. Each row doubles the number of leaves. At depth five,
+32 copies of <code>1</code> occupy distinct positions.</p>
+<pre><code class="language-mtron">mtron&gt; 1.{0,5}split([_,_])
+==&gt;1
+==&gt;[1,1]
+==&gt;[[1,1],[1,1]]
+==&gt;[[[1,1],[1,1]],[[1,1],[1,1]]]
+==&gt;[[[[1,1],[1,1]],[[1,1],[1,1]]],
+    [[[1,1],[1,1]],[[1,1],[1,1]]]]
+==&gt;[[
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]],
+    [
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]]]
+</code></pre>
+<p>Moving the interval span from <code>split()</code> to <code>merge()</code> turns the triangle upside
+down. The first row now contains the entire tree. Each successive row loses
+one layer of brackets.</p>
+<pre><code class="language-mtron">mtron&gt; 1.{5}split([_,_]).{0,5}merge()
+==&gt;[[
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]],
+    [
+     [[[1,1],[1,1]],[[1,1],[1,1]]],
+     [[[1,1],[1,1]],[[1,1],[1,1]]]]]
+==&gt;{2}[[[[1,1],[1,1]],[[1,1],[1,1]]],
+       [[[1,1],[1,1]],[[1,1],[1,1]]]]
+==&gt;{4}[[[1,1],[1,1]],[[1,1],[1,1]]]
+==&gt;{8}[[1,1],[1,1]]
+==&gt;{16}[1,1]
+==&gt;{32}1
+</code></pre>
+<p><strong>Leaves and copies.</strong> Grouping by subtree puts one copy in the key and its
+multiplicity in the value. Merging the key down to its leaves gives the first
+count in each pair. The second counts copies of that subtree.</p>
+<pre><code class="language-mtron">mtron&gt; 1.{5}split([_,_]).{0,5}merge().
+         group([_=&gt;count()]).-&lt;.
+         split([dom().{5}merge().count(),rng()])
+==&gt;[32,1]
+==&gt;[16,2]
+==&gt;[8,4]
+==&gt;[4,8]
+==&gt;[2,16]
+==&gt;[1,32]
+</code></pre>
+<p>The same computation draws the two triangles. Replace each count with
+a sum of strings. Each leaf contributes one block on the left and each
+copy contributes one on the right. The last 32 characters of the padded
+left bar align the rows at the divider.</p>
+<div hidden data-thumbnail="==&gt;&#39;████████████████████████████████ │ █&#39;&#10;==&gt;&#39;                ████████████████ │ ██&#39;&#10;==&gt;&#39;                        ████████ │ ████&#39;&#10;==&gt;&#39;                            ████ │ ████████&#39;&#10;==&gt;&#39;                              ██ │ ████████████████&#39;&#10;==&gt;&#39;                               █ │ ████████████████████████████████&#39;"></div>
+<pre><code class="language-mtron">mtron&gt; 1.{5}split([_,_]).{0,5}merge().
+         group([_=&gt;map('█').sum?str&lt;=str{*}()]).-&lt;.
+         split([dom().{5}merge().map('█').
+                  sum?str&lt;=str{*}({32}' '.sum()).
+                  select('.{32}$').&gt;&gt;0,
+                ' │ ',rng()]).
+         (row=&gt;lst::T){*row&gt;&gt;0.plus(*row&gt;&gt;1).plus(*row&gt;&gt;2)}
+==&gt;'████████████████████████████████ │ █'
+==&gt;'                ████████████████ │ ██'
+==&gt;'                        ████████ │ ████'
+==&gt;'                            ████ │ ████████'
+==&gt;'                              ██ │ ████████████████'
+==&gt;'                               █ │ ████████████████████████████████'
+</code></pre>
+<p>After two merges, the single printed subtree has eight leaves. Its point
+coefficient is four. The product is still \(4 \cdot 8=32\). At every stage,
+the point coefficient \(p\) and the remaining depth \(d\) satisfy \(p \cdot 2^d=32\).</p>
+<p><strong>Purely structural arithmetic.</strong> Let \(\Delta\) denote <code>split([_,_])</code>,
+\(\nabla\) denote <code>merge()</code>, and \(I\) denote <code>id()</code>. Composition reads from left to right.</p>
+<pre><code class="language-mtron">mtron&gt; 1.{5}split([_,_]).{5}merge()
+==&gt;{32}1
+mtron&gt; 1.{5}branch(_,_)
+==&gt;{32}1
+</code></pre>
+<p>\[
+\underbrace{\Delta^n}_{\text{construct the tree}}
+\underbrace{\nabla^n}_{\text{collapse the tree}}
+=
+\underbrace{(\Delta\nabla)^n}_{\text{collapse at each step}}
+= 2^n I.
+\]</p>
+<p>Each split creates two identical subtrees. Merging the pair doubles the
+multiplicity of either one, so \(\Delta\nabla=2I\). Removing the innermost
+pair of operators from \(\Delta^n\nabla^n\) leaves \(2\Delta^{n-1}\nabla^{n-1}\).
+Repeating this step gives \(2^n I\).</p>
+<p>The number of branches supplies the base, the span supplies the exponent,
+and the point coefficient records the result. Even a string can carry it.</p>
+<pre><code class="language-mtron">mtron&gt; 'leaf'.{5}branch(_,_)
+==&gt;{32}'leaf'
+</code></pre>
+<p><strong>Experiment.</strong> Replace <code>[_,_]</code> with <code>[_,_,_]</code>. After two merges, what point
+coefficient and depth account for the 243 leaves?</p>
 </experiment>
 <experiment id="furi">
 <h3>One fURI, many paths</h3>

@@ -139,9 +139,9 @@ mtron> */dev/scratch/command/mvn_clean
 ==>/m/dev/ide/inst/command/runner?result<=(to=>#?dom=str::T){<j>}
 mtron> */dev/scratch/command/mvn_build>>output
 ==>fail::[unable to determine inst function:
-   	[[to=><#?dom=str>::T], <j>, noobj]  => /m/inst/rshift?<=/m/dev/ide/inst/command/runner?rng=/m/dev/ide/result&dom=#{?}&args=[#?dom=/m/str](output)@<1>   | [inst]
-   	</m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T  => </m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T   |  \_dom
-   	</m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T ==> [output]   |  \_args]
+   	[[to=><#?dom=str>::T], <j>, noobj]  => /m/inst/rshift?<=/m/dev/ide/inst/command/runner[#?dom=/m/str]?rng=/m/dev/ide/result&dom=#{?}(output)@<1>   | [inst]
+   	</m/dev/ide/inst/command/runner[#?dom=str]?rng=result&dom=#{?}>::T  => </m/dev/ide/inst/command/runner[#?dom=str]?rng=result&dom=#{?}>::T   |  \_dom
+   	</m/dev/ide/inst/command/runner[#?dom=str]?rng=result&dom=#{?}>::T ==> [output]   |  \_args]
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
 
@@ -335,8 +335,7 @@ itemized in the subsequent table.
 
 ```mtron
 mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
-         -<'
-'.as(rec::T)>>=(
+         -<'\n'.as(rec::T)>>=(
          [?>2.?<4 => 'return "marko";'])>>.
          >-?str<=str{*}('
 ')].explain()

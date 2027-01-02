@@ -789,7 +789,7 @@ Compare the <code>size</code>, <code>context</code> and <code>skill</code> field
                protocol =&gt; ollama,
                host     =&gt; &lt;http://localhost:11434&gt;,
                llm      =&gt; &lt;qwen3.5:4b&gt;]@qwen3
-==&gt;fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor) [SocketChannelImpl&lt;204&gt;]']['java.net.ConnectException [SocketChannelImpl&lt;204&gt;]']['fail']['fail']['fail']
+==&gt;fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor[#{*}]) [SocketChannelImpl&lt;204&gt;]']['java.net.ConnectException [SocketChannelImpl&lt;204&gt;]']['fail']['fail']['fail']
    	while constructing: model::[provider=&gt;ollama,protocol=&gt;ollama,host=&gt;http://localhost:11434,llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3]</code></pre>
 </div>
 </div>
@@ -863,7 +863,7 @@ mtron&gt; agent::[name    =&gt; 'chatter',
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @chatter.chat('What is 6 times 7? Reply with only the number.')
-==&gt;fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat@1)]
+==&gt;fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat[/m/str,/m/rec{@1)]
 mtron&gt; */usr/chatter/chat_result/1/chat</code></pre>
 </div>
 </div>

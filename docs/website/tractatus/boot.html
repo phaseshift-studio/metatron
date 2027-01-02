@@ -729,24 +729,24 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    note that /sys/tmp can be automatically garbage collected at any time.
 
    """
-==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
-    stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
+==&gt;[stdin=&gt;block(stdin?str&lt;=(){&lt;j&gt;}),
+    stdout=&gt;stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
 ==&gt;[executor=&gt;thread_executor::[
      stop=&gt;[
-      !*/sys/thread/509c9862,
-      !*/sys/thread/856d45e5],
+      !*/sys/thread/0332a79b,
+      !*/sys/thread/42aed52c],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;856d45e5&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2027.01:1/19/18/14/166?tz=-0700&gt;]@/sys/thread/856d45e5,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2027.01:1/19/18/14/415?tz=-0700&gt;]@/sys/thread/main,
-    &lt;509c9862&gt;=&gt;virtual::[
+     time=&gt;datetime::&lt;//2027.01:2/06/53/00/105?tz=-0700&gt;]@/sys/thread/main,
+    &lt;0332a79b&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2027.01:1/19/18/13/173?tz=-0700&gt;]@/sys/thread/509c9862]
+     time=&gt;datetime::&lt;//2027.01:2/06/52/58/714?tz=-0700&gt;]@/sys/thread/0332a79b,
+    &lt;42aed52c&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2027.01:2/06/52/59/840?tz=-0700&gt;]@/sys/thread/42aed52c]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

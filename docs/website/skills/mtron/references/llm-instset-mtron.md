@@ -27,7 +27,7 @@ mtron> model::[provider=> ollama,
                protocol=> ollama,
                host    => <http://localhost:11434>,
                llm     => <qwen3.5:4b>]@qwen3
-==>fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor) [SocketChannelImpl<204>]']['java.net.ConnectException [SocketChannelImpl<204>]']['fail']['fail']['fail']
+==>fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor[#{*}]) [SocketChannelImpl<204>]']['java.net.ConnectException [SocketChannelImpl<204>]']['fail']['fail']['fail']
    	while constructing: model::[provider=>ollama,protocol=>ollama,host=>http://localhost:11434,llm=><qwen3.5:4b>]@qwen3]
 mtron> agent::[name    => 'chatter',
                root    => /usr/chatter,
@@ -45,7 +45,7 @@ the workspace and a chat feature. Then:
 
 ```mtron
 mtron> @chatter.chat('what is the meaning of nothing?')
-==>fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat@1)]
+==>fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat[/m/str,/m/rec{@1)]
 ```
 The `/usr/chatter/#` space serves as the default location for features to store their various constructions.
 
@@ -208,7 +208,8 @@ mtron> """
            }
          }}}
        """.as(json::T).as(rec::T)>>mcpServers/local.as(json::T)@/usr/ai/mcp/local_cfg
-==>fail::[inst apply failure: unable to convert rec::T to mcpclient (at /m/inst/as) [webInstSet<741>]][unable to convert rec::T to mcpclient [webInstSet<741>]]
+==>
+   json::'{"type":"streamable-http","url":"http://localhost:8777/mcp","headers":{}}'
 ```
 That value is a `json::T` str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:

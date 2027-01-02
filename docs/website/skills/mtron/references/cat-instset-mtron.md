@@ -64,7 +64,7 @@ mtron> int::T.as(object::T)
                    op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
                    id=>1],
                   right_monoid_action=>right_monoid_action_theory::[
-                   action=>!*</m/inst/plus?rng=/m/int&dom=/m/int&args=[/m/int]>,
+                   action=>!*</m/inst/plus[/m/int]?rng=/m/int&dom=/m/int>,
                    monoid=>add_monoid],
                   poset=>poset_theory::[order=>id()]],
                  morphed_to=>!λ(){<j>},
@@ -166,7 +166,7 @@ does.)
 
 ```mtron
 mtron> |plus?int<=int(int::T).as(morphism::T)
-==>morphism[plus?rng=int&dom=int&args=[/m/int]]::[
+==>morphism[plus[int]?rng=int&dom=int]::[
     name=>plus,
     form=>mapper,
     class=>[endo],
@@ -672,14 +672,14 @@ and computes its cut/span/where without consulting the code below; the descent (
 ```mtron
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T)]
 ==>[abstraction::[obj=>[
-                   morphism[start?args=[/m/int]]::[
+                   morphism[start[int]]::[
                     name=>start,
                     form=>initial,
                     src=>!λ#(){<j>},
                     trgt=>!λ#(){<j>},
                     analysis=>!λ(){<j>},
                     obj=>start(5)],
-                   morphism[plus?rng=int&dom=int&args=[/m/int]]::[
+                   morphism[plus[int]?rng=int&dom=int]::[
                     name=>plus,
                     form=>mapper,
                     class=>[endo],
@@ -693,7 +693,7 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                      action,
                      pure,
                      injective]],
-                   morphism[neg?rng=int&dom=int&args]::[
+                   morphism[neg[,]?rng=int&dom=int]::[
                     name=>neg,
                     form=>mapper,
                     class=>[
@@ -709,7 +709,7 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                     analysis=>!λ(){<j>},
                     obj=>neg(),
                     law=>[involution,pure,injective]],
-                   morphism[neg?rng=int&dom=int&args]::[
+                   morphism[neg[,]?rng=int&dom=int]::[
                     name=>neg,
    ...
 ```
@@ -767,7 +767,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:43877/mtron
+==>ws://localhost:34445/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -817,18 +817,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:43877?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34445?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:43877=>1]]]]
+           where=>[[span=>at]=>[//localhost:34445=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:43877?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34445?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:43877=>1]]]]
+           where=>[[span=>at]=>[//localhost:34445=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -865,7 +865,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:43877],
+           authority=>[ws://localhost:34445],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

@@ -55,8 +55,8 @@ mtron> *bash?docq
           dom=>'maybe an obj',
           rng=>'a lst[str] of results',
           args=>[
-           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be...",
-           {?}timeout=>'a real number denoting timeout of the process (default: /m/...'],
+           {?}timeout=>'a real number denoting timeout of the process (default: /m/...',
+           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be..."],
           desc=>'evaluate bash command. *important* the timeout argument tak...',
           example=>["bash('ls')                                           [-- re..."]]
 ```
@@ -76,46 +76,48 @@ mtron> bash('ls')
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 4ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 9ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
-     STDOUT: tmpfs                  6.1G  7.1M  6.1G   1% /run
+     STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  717G  153G  83% /
-     STDOUT: tmpfs                   31G  247M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  720G  150G  83% /
+     STDOUT: tmpfs                   31G  239M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  340K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  344K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  307G  84% /srv/beast/hdd1
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 1 after 4ms:
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  303G  84% /srv/beast/hdd1
+    (at /m/sys/inst/bash[/m/str]) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 1 after 9ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
-     STDOUT: tmpfs                  6.1G  7.1M  6.1G   1% /run
+     STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  717G  153G  83% /
-     STDOUT: tmpfs                   31G  247M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  720G  150G  83% /
+     STDOUT: tmpfs                   31G  239M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  340K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  344K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  307G  84% /srv/beast/hdd1
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  303G  84% /srv/beast/hdd1
     [ProcBuilder<228>]]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
 
+<div hidden class="expected-failure-2 expected-failure-4"></div>
+
 ```mtron
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
-==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
+==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash[/m/str,/m/math/time/millis]) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 5ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 5ms:
+    (at /m/sys/inst/bash[/m/str]) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -253,11 +255,13 @@ first.
 Each guard fails before the process spawns, and the failure names the pattern that
 fired:
 
+<div hidden class="expected-failure-2 expected-failure-4"></div>
+
 ```mtron
 mtron> bash?reject=['\brm\b']("rm -rf /tmp/never-created-here")  [-- the policy, not the file system, stops it --]
-==>fail::[inst apply failure: reject patterns match command: rm -rf /tmp/never-created-here in \brm\b (at /m/sys/inst/bash)]
+==>fail::[inst apply failure: reject patterns match command: rm -rf /tmp/never-created-here in \brm\b (at /m/sys/inst/bash[/m/str])]
 mtron> bash?allow=['ls']("whoami")                                [-- allow is whole-command: `whoami` is not `ls` --]
-==>fail::[inst apply failure: allowed patterns do not match command: whoami not in ['ls'] (at /m/sys/inst/bash)]
+==>fail::[inst apply failure: allowed patterns do not match command: whoami not in ['ls'] (at /m/sys/inst/bash[/m/str])]
 ```
 The allowed form passes — the pattern must match the whole command, and may be a regex — and the env lands in the
 process:
@@ -297,17 +301,17 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>337
+==>405
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::608.0,
-    free_mem_jvm=>mB::299.5639,
+==>[total_mem_jvm=>mB::600.0,
+    free_mem_jvm=>mB::362.1255,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::308.4360,
+    used_mem_jvm=>mB::237.8744,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::49,
+    free_jvm=>percent::60,
     free_mach=>percent::98,
     ...(9 more)]
 ```
@@ -509,7 +513,7 @@ the shape; it is read here, never run:
 mtron> *<mfs:bin/metatron>
 ...
 mtron> *<mfs:bin/metatron>.tid()
-==><::mem/space/mfs/exec/metatron?rng=#{*}&dom=#{?}&args=[#{*}]>
+==><::mem/space/mfs/exec/metatron[#{*}]?rng=#{*}&dom=#{?}>
 ```
 ## taking the mounts down
 

@@ -675,10 +675,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">75</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">442</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">27</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">75</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">443</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">27</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -699,8 +699,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <div id="flush-collapseOne" class="accordion-collapse collapse"
                     aria-labelledby="flush-headingOne" data-bs-parent="#accordionInstSet">
                     <div class="accordion-body">
-                        <pre><code class="hljs language-mtron">/m/instset::[pattern=&gt;/m/#,
-             q=&gt;[
+                        <pre><code class="hljs language-mtron">/m/instset::[q=&gt;[
               docq::[
                pattern=&gt;docq,
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
@@ -712,6 +711,430 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
+             pattern=&gt;/m/#,
+             inst=&gt;[
+              run?rec&lt;=mtest(){&lt;j&gt;},
+              run?&lt;=mdoc(){&lt;j&gt;},
+              run?/m/instset&lt;=mpckg(){&lt;j&gt;},
+              test?rec&lt;=mpckg(){&lt;j&gt;},
+              doc?&lt;=mpckg(){&lt;j&gt;},
+              zero?int&lt;=int(){&lt;j&gt;},
+              one?int&lt;=int(){&lt;j&gt;},
+              neg?int&lt;=int(){&lt;j&gt;},
+              div?int&lt;=int(int::T){&lt;j&gt;},
+              pow?int&lt;=int(int::T){&lt;j&gt;},
+              mod?int&lt;=int(int::T){&lt;j&gt;},
+              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
+              gt?bool&lt;=int(int::T){&lt;j&gt;},
+              gte?bool&lt;=int(int::T){&lt;j&gt;},
+              lt?bool&lt;=int(int::T){&lt;j&gt;},
+              lte?bool&lt;=int(int::T){&lt;j&gt;},
+              prod?int&lt;=int{*}(){&lt;j&gt;},
+              sum?int&lt;=int{*}(){&lt;j&gt;},
+              mult?int&lt;=int(int::T){&lt;j&gt;},
+              minus?int&lt;=int(int::T){&lt;j&gt;},
+              as?str&lt;=int(str::T){&lt;j&gt;},
+              plus?int&lt;=int(int::T){&lt;j&gt;},
+              as?bool&lt;=int(bool::T){&lt;j&gt;},
+              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
+              as?real&lt;=int(real::T){&lt;j&gt;},
+              as?uri&lt;=int(uri::T){&lt;j&gt;},
+              gt?bool&lt;=real(real::T){&lt;j&gt;},
+              gte?bool&lt;=real(real::T){&lt;j&gt;},
+              lt?bool&lt;=real(real::T){&lt;j&gt;},
+              lte?bool&lt;=real(real::T){&lt;j&gt;},
+              neg?real&lt;=real(){&lt;j&gt;},
+              plus?real&lt;=real(real::T){&lt;j&gt;},
+              mult?real&lt;=real(real::T){&lt;j&gt;},
+              zero?real&lt;=real(){&lt;j&gt;},
+              one?real&lt;=real(){&lt;j&gt;},
+              inv?real&lt;=real(){&lt;j&gt;},
+              sum?real&lt;=real{*}(){&lt;j&gt;},
+              prod?real&lt;=real{*}(){&lt;j&gt;},
+              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
+              pow?real&lt;=real(real::T){&lt;j&gt;},
+              div?real&lt;=real(real::T){&lt;j&gt;},
+              minus?real&lt;=real(real::T){&lt;j&gt;},
+              as?str&lt;=real(str::T){&lt;j&gt;},
+              as?int&lt;=real(int::T){&lt;j&gt;},
+              math?real&lt;=(str::T){&lt;j&gt;},
+              as?rec&lt;=bool(rec::T){&lt;j&gt;},
+              zero?bool&lt;=bool(){&lt;j&gt;},
+              one?bool&lt;=bool(){&lt;j&gt;},
+              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
+              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
+              meet?bool&lt;=bool(bool::T){&lt;j&gt;},
+              join?bool&lt;=bool(bool::T){&lt;j&gt;},
+              not?bool&lt;=bool(){&lt;j&gt;},
+              as?str&lt;=bool(str::T){&lt;j&gt;},
+              as?bool&lt;=bool(bool::T){&lt;j&gt;},
+              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
+              as?int&lt;=bool(int::T){&lt;j&gt;},
+              as?real&lt;=bool(real::T){&lt;j&gt;},
+              deriv?bytes{?}&lt;=bytes(bytes::T){&lt;j&gt;},
+              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
+              zero?bytes&lt;=bytes(){&lt;j&gt;},
+              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
+              as?str&lt;=bytes(str::T){&lt;j&gt;},
+              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
+              deriv?str{?}&lt;=str(str::T){&lt;j&gt;},
+              reverse?str&lt;=str(){&lt;j&gt;},
+              zero?str&lt;=str(){&lt;j&gt;},
+              gt?bool&lt;=str(str::T){&lt;j&gt;},
+              gte?bool&lt;=str(str::T){&lt;j&gt;},
+              lt?bool&lt;=str(str::T){&lt;j&gt;},
+              lte?bool&lt;=str(str::T){&lt;j&gt;},
+              plus?str&lt;=str(str::T){&lt;j&gt;},
+              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
+              ucase?str&lt;=str(){&lt;j&gt;},
+              lcase?str&lt;=str(){&lt;j&gt;},
+              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
+              as?bool&lt;=str(bool::T){&lt;j&gt;},
+              as?int&lt;=str(int::T){&lt;j&gt;},
+              as?real&lt;=str(real::T){&lt;j&gt;},
+              as?uri&lt;=str(uri::T){&lt;j&gt;},
+              split?lst&lt;=str(str::T){&lt;j&gt;},
+              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
+              has?str{?}&lt;=str(str::T){&lt;j&gt;},
+              select?lst&lt;=str(str::T){&lt;j&gt;},
+              update?str&lt;=str(rec::T){&lt;j&gt;},
+              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
+              components?rec&lt;=uri(){&lt;j&gt;},
+              rshift?uri{*}&lt;=uri(C{*}::T){&lt;j&gt;},
+              as?rec&lt;=uri(rec::T){&lt;j&gt;},
+              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
+              merge?uri&lt;=uri{*}(){&lt;j&gt;},
+              split?uri{*}&lt;=uri(){&lt;j&gt;},
+              deriv?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              deriv?uri&lt;=uri(lst[{*}uri{**}]::T){&lt;j&gt;},
+              localize?uri&lt;=uri(){&lt;j&gt;},
+              name?uri&lt;=uri(){&lt;j&gt;},
+              neg?uri&lt;=uri(){&lt;j&gt;},
+              minus?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
+              plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              link?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
+              shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              one?uri&lt;=uri(){&lt;j&gt;},
+              zero?uri&lt;=uri(){&lt;j&gt;},
+              sum?uri&lt;=uri{*}(){&lt;j&gt;},
+              prod?uri&lt;=uri{*}(){&lt;j&gt;},
+              path?uri&lt;=uri(uri::T){&lt;j&gt;},
+              q?uri&lt;=uri(rec::T){&lt;j&gt;},
+              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
+              pow?uri&lt;=uri(int::T){&lt;j&gt;},
+              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
+              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
+              host?uri{?}&lt;=uri(){&lt;j&gt;},
+              host?uri&lt;=uri(uri::T){&lt;j&gt;},
+              port?int{?}&lt;=uri(){&lt;j&gt;},
+              port?uri&lt;=uri(int::T){&lt;j&gt;},
+              select?uri&lt;=uri(rec::T){&lt;j&gt;},
+              select?uri{?}&lt;=uri(lst::T){&lt;j&gt;},
+              as?lst&lt;=uri(lst::T){&lt;j&gt;},
+              as?str&lt;=uri(str::T){&lt;j&gt;},
+              as?int&lt;=uri(int::T){&lt;j&gt;},
+              as?uri&lt;=uri(uri::T){&lt;j&gt;},
+              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
+              split?lst&lt;=uri(uri::T){&lt;j&gt;},
+              reassoc?uri&lt;=uri(){&lt;j&gt;},
+              rot?uri{?}&lt;=uri(int::T){&lt;j&gt;},
+              meet?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              join?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              hmult?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
+              conv?uri&lt;=uri(){&lt;j&gt;},
+              mapp?rel&lt;=rel(#::T){&lt;j&gt;},
+              as?lst&lt;=rel(lst::T){&lt;j&gt;},
+              as?rec&lt;=rel(rec::T){&lt;j&gt;},
+              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
+              merge?rel{*}&lt;=rel{*}(){&lt;j&gt;},
+              split?rel{*}&lt;=rel(){&lt;j&gt;},
+              split?rel&lt;=A(rel::T){&lt;j&gt;},
+              dom?&lt;=rel(){&lt;j&gt;},
+              rng?&lt;=rel(){&lt;j&gt;},
+              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
+              select?rel{**}&lt;=rel{**}(lst::T){&lt;j&gt;},
+              deriv?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              deriv?rel{**}&lt;=rel{**}(lst[{*}rel{**}]::T){&lt;j&gt;},
+              plus?rel{*}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              minus?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
+              meet?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              join?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
+              hmult?rel{**}&lt;=rel(rel{**}::T){&lt;j&gt;},
+              shuffle?rel{*}&lt;=rel{*}(rel{*}::T){&lt;j&gt;},
+              prod?rel{**}&lt;=rel{**}(){&lt;j&gt;},
+              neg?rel{-1}&lt;=rel(){&lt;j&gt;},
+              sum?rel{*}&lt;=rel{*}(){&lt;j&gt;},
+              conv?rel&lt;=rel(){&lt;j&gt;},
+              reassoc?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;},
+              converse?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;},
+              cascade?&lt;=rel(){&lt;j&gt;},
+              cycle?int&lt;=rel(){&lt;j&gt;},
+              one?rel&lt;=rel{?}(){&lt;j&gt;},
+              zero?rel&lt;=rel{?}(){&lt;j&gt;},
+              cascade?&lt;=lst(){&lt;j&gt;},
+              rot?lst&lt;=lst(int::T){&lt;j&gt;},
+              deriv?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              mapp?lst&lt;=lst(#::T){&lt;j&gt;},
+              zero?lst&lt;=lst(){&lt;j&gt;},
+              one?lst&lt;=lst(){&lt;j&gt;},
+              cycle?int&lt;=lst(){&lt;j&gt;},
+              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              neg?lst&lt;=lst(){&lt;j&gt;},
+              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
+              hmult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
+              split?lst&lt;=A(lst::T){&lt;j&gt;},
+              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
+              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
+              merge?str&lt;=lst(str::T){&lt;j&gt;},
+              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
+              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
+              sum?lst&lt;=lst{*}(){&lt;j&gt;},
+              split?lst{*}&lt;=lst(){&lt;j&gt;},
+              prod?lst&lt;=lst{*}(){&lt;j&gt;},
+              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
+              select?lst&lt;=lst(rec::T){&lt;j&gt;},
+              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
+              pow?lst&lt;=lst(int::T){&lt;j&gt;},
+              as?uri&lt;=lst(uri::T){&lt;j&gt;},
+              as?lst&lt;=lst(lst::T){&lt;j&gt;},
+              as?code&lt;=lst(code::T){&lt;j&gt;},
+              as?rel&lt;=lst(rel::T){&lt;j&gt;},
+              as?rec&lt;=lst(rec::T){&lt;j&gt;},
+              verify?bool&lt;=theory(carrier=&gt;lst::T,sample=&gt;lst::T){&lt;j&gt;},
+              mapp?rec&lt;=rec(#::T){&lt;j&gt;},
+              deriv?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
+              deriv?rec&lt;=rec(lst[{*}rec{**}]::T){&lt;j&gt;},
+              rot?rec&lt;=rec(int::T){&lt;j&gt;},
+              shuffle?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
+              conv?rec&lt;=rec(){&lt;j&gt;},
+              cycle?int&lt;=rec(){&lt;j&gt;},
+              as?rec&lt;=int(rec::T){&lt;j&gt;},
+              as?rec&lt;=str(rec::T){&lt;j&gt;},
+              as?lst&lt;=rec(lst::T){&lt;j&gt;},
+              as?uri&lt;=rec(uri::T){&lt;j&gt;},
+              zero?rec&lt;=rec(){&lt;j&gt;},
+              one?rec&lt;=rec(){&lt;j&gt;},
+              reverse?rec&lt;=rec(){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
+              split?rec&lt;=A(rec::T){&lt;j&gt;},
+              split?rec{*}&lt;=rec(){&lt;j&gt;},
+              merge?rec&lt;=rec{*}(){&lt;j&gt;},
+              as?rel&lt;=rec(rel::T){&lt;j&gt;},
+              dom?A{*}&lt;=rec(){&lt;j&gt;},
+              rng?A{*}&lt;=rec(){&lt;j&gt;},
+              plus?rec&lt;=rec{**}(rec{??}::T){&lt;j&gt;},
+              minus?rec&lt;=rec{**}(rec::T){&lt;j&gt;},
+              neg?rec&lt;=rec(){&lt;j&gt;},
+              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
+              meet?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
+              join?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
+              hmult?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
+              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
+              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
+              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
+              sum?rec&lt;=rec{*}(){&lt;j&gt;},
+              cascade?&lt;=rec(){&lt;j&gt;},
+              as?rec&lt;=inst(rec::T){&lt;j&gt;},
+              args?lst&lt;=inst(){&lt;j&gt;},
+              as?code&lt;=inst(code::T){&lt;j&gt;},
+              update?inst&lt;=inst(rec::T){&lt;j&gt;},
+              inactive?inst&lt;=inst(){&lt;j&gt;},
+              active?inst&lt;=inst(){&lt;j&gt;},
+              as?lst&lt;=code(lst::T){&lt;j&gt;},
+              as?lst&lt;=inst(lst::T){&lt;j&gt;},
+              as?inst&lt;=code(inst::T){&lt;j&gt;},
+              compose?code&lt;=code(code::T){&lt;j&gt;},
+              update?code&lt;=code(rec::T){&lt;j&gt;},
+              end?{0}&lt;=code(){&lt;j&gt;},
+              id?code&lt;=code(){&lt;j&gt;},
+              neg?code{-1}&lt;=code(){&lt;j&gt;},
+              plus?code&lt;=code(code::T){&lt;j&gt;},
+              as?code&lt;=memspace(code::T){&lt;j&gt;},
+              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
+              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
+              random?int&lt;=A{?}(int{?}::T){&lt;j&gt;},
+              is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;},
+              dedup?A{**}&lt;=A{**}(){&lt;j&gt;},
+              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
+              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
+              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
+              eq?bool&lt;=A(A::T){&lt;j&gt;},
+              neq?bool&lt;=A(A::T){&lt;j&gt;},
+              eq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
+              neq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
+              gt?bool&lt;=A(A::T){&lt;j&gt;},
+              gte?bool&lt;=A(A::T){&lt;j&gt;},
+              lt?bool&lt;=A(A::T){&lt;j&gt;},
+              lte?bool&lt;=A(A::T){&lt;j&gt;},
+              id?A&lt;=A(){&lt;j&gt;},
+              id?A{*}&lt;=A{*}(){&lt;j&gt;},
+              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              cc?int&lt;=A{*}(){&lt;j&gt;},
+              cs?int&lt;=A{*}(){&lt;j&gt;},
+              cp?int&lt;=A{*}(){&lt;j&gt;},
+              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
+              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
+              branch?B{*}&lt;=A{?}({*}uri::T=&gt;B{+}::T){&lt;j&gt;},
+              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
+              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
+                                                    code=&gt;A{*}::T,
+                                                    {?}until=&gt;bool::T,
+                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
+              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
+              swap?&lt;=A(B::T){&lt;j&gt;},
+              *uri::T,
+              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
+              hash?uri&lt;=#(#::T){&lt;j&gt;},
+              profile?profile_report&lt;=(){&lt;j&gt;},
+              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
+              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
+              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
+              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
+              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
+              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
+              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
+              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
+              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
+              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
+              isa?type{?}&lt;=type(#{**}::T){&lt;j&gt;},
+              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
+              test?bool&lt;=int(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=rec(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=rel(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=bool(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=lst(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=uri(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=str(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=real(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=bytes(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=code(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=type(#{*}::T){&lt;j&gt;},
+              test?bool&lt;=inst(#{*}::T){&lt;j&gt;},
+              cascade?int&lt;=int(){&lt;j&gt;},
+              cascade?bool&lt;=bool(){&lt;j&gt;},
+              cascade?real&lt;=real(){&lt;j&gt;},
+              cascade?str&lt;=str(){&lt;j&gt;},
+              cascade?uri&lt;=uri(){&lt;j&gt;},
+              cascade?bytes&lt;=bytes(){&lt;j&gt;},
+              cause?fail{?}&lt;=fail(){&lt;j&gt;},
+              path?str&lt;=fail(){&lt;j&gt;},
+              reify?rec&lt;=fail(){&lt;j&gt;},
+              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
+              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
+              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
+              as?{0}&lt;=A(){&lt;j&gt;},
+              as?str&lt;=A(str::T){&lt;j&gt;},
+              as?B&lt;=A(#::T){&lt;j&gt;},
+              import?/m/space{*}&lt;=(#::T,uri{?}::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(#{*}::T){&lt;j&gt;},
+              as?B&lt;=A(B::T){&lt;j&gt;},
+              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
+              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
+              !#{?}::T,
+              !*#{?}::T,
+              !@#{?}::T,
+              auto_to?#&lt;=(#::T),
+              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              end?{0}&lt;=#{**}(){&lt;j&gt;},
+              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              cascade(lst{?}::T){&lt;j&gt;},
+              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              and?bool&lt;=A(bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T){&lt;j&gt;},
+              or?bool&lt;=A(bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T){&lt;j&gt;},
+              apply?&lt;=#(#{?}::T){&lt;j&gt;},
+              side?A&lt;=A(#::T){&lt;j&gt;},
+              tid?uri&lt;=#(){&lt;j&gt;},
+              vid?uri{?}&lt;=A(){&lt;j&gt;},
+              vid?A&lt;=A(uri::T){&lt;j&gt;},
+              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
+              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
+              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
+              split?&lt;=#(#{+}::T){&lt;j&gt;},
+              split?lst&lt;=#(lst::T){&lt;j&gt;},
+              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
+              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
+              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
+              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
+              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              ref?A{*}&lt;=uri(A{*}::T){&lt;j&gt;},
+              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              type?type&lt;=#(){&lt;j&gt;},
+              as?rec&lt;=type(rec::T){&lt;j&gt;},
+              parent?type&lt;=type(){&lt;j&gt;},
+              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
+              count?int&lt;=A{*}(){&lt;j&gt;},
+              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              explain?explain_report&lt;=(){&lt;j&gt;},
+              reify?rec&lt;=A(){&lt;j&gt;},
+              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+              parse(str::T){&lt;j&gt;},
+              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              save?#&lt;=#(){&lt;j&gt;},
+              ctor(),
+              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
+              as?str&lt;=docs(str::T){&lt;j&gt;}],
+             rewrite=&gt;[
+              profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
+              map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
+              form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
+              law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
+              law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              law_poset?code{?}&lt;=code([
+                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
+              law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
+              else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
+              filter_float?code{?}&lt;=code(){&lt;j&gt;},
+              law_window?code{?}&lt;=code(){&lt;j&gt;},
+              range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
+              inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
+              derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
+              branch_factor?code{?}&lt;=code(){&lt;j&gt;},
+              branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              branch_inline?code{?}&lt;=code(){&lt;j&gt;},
+              split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
+              split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
+              explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              explain_equation?code{?}&lt;=code(){&lt;j&gt;},
+              explain_topology?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
+              law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
+              law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
+             const=&gt;[,],
              type=&gt;[
               rec::T[?[
                module=&gt;uri::T,
@@ -1209,429 +1632,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               qproc::T[][ctor?lineq&lt;=(){&lt;j&gt;}]@/m/qproc/lineq,
               qproc::T[][ctor?partq&lt;=(){&lt;j&gt;}]@/m/qproc/partq,
               qproc::T[][ctor?mimeq&lt;=(){&lt;j&gt;}]@/m/qproc/mimeq,
-              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq],
-             const=&gt;[,],
-             rewrite=&gt;[
-              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
-              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
-              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
-              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
-              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
-              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/law_window?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
-              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
-              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
-              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
-             inst=&gt;[
-              run?rec&lt;=mtest(){&lt;j&gt;},
-              run?&lt;=mdoc(){&lt;j&gt;},
-              run?/m/instset&lt;=mpckg(){&lt;j&gt;},
-              test?rec&lt;=mpckg(){&lt;j&gt;},
-              doc?&lt;=mpckg(){&lt;j&gt;},
-              zero?int&lt;=int(){&lt;j&gt;},
-              one?int&lt;=int(){&lt;j&gt;},
-              neg?int&lt;=int(){&lt;j&gt;},
-              div?int&lt;=int(int::T){&lt;j&gt;},
-              pow?int&lt;=int(int::T){&lt;j&gt;},
-              mod?int&lt;=int(int::T){&lt;j&gt;},
-              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
-              gt?bool&lt;=int(int::T){&lt;j&gt;},
-              gte?bool&lt;=int(int::T){&lt;j&gt;},
-              lt?bool&lt;=int(int::T){&lt;j&gt;},
-              lte?bool&lt;=int(int::T){&lt;j&gt;},
-              prod?int&lt;=int{*}(){&lt;j&gt;},
-              sum?int&lt;=int{*}(){&lt;j&gt;},
-              mult?int&lt;=int(int::T){&lt;j&gt;},
-              minus?int&lt;=int(int::T){&lt;j&gt;},
-              as?str&lt;=int(str::T){&lt;j&gt;},
-              plus?int&lt;=int(int::T){&lt;j&gt;},
-              as?bool&lt;=int(bool::T){&lt;j&gt;},
-              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
-              as?real&lt;=int(real::T){&lt;j&gt;},
-              as?uri&lt;=int(uri::T){&lt;j&gt;},
-              gt?bool&lt;=real(real::T){&lt;j&gt;},
-              gte?bool&lt;=real(real::T){&lt;j&gt;},
-              lt?bool&lt;=real(real::T){&lt;j&gt;},
-              lte?bool&lt;=real(real::T){&lt;j&gt;},
-              neg?real&lt;=real(){&lt;j&gt;},
-              plus?real&lt;=real(real::T){&lt;j&gt;},
-              mult?real&lt;=real(real::T){&lt;j&gt;},
-              zero?real&lt;=real(){&lt;j&gt;},
-              one?real&lt;=real(){&lt;j&gt;},
-              inv?real&lt;=real(){&lt;j&gt;},
-              sum?real&lt;=real{*}(){&lt;j&gt;},
-              prod?real&lt;=real{*}(){&lt;j&gt;},
-              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
-              pow?real&lt;=real(real::T){&lt;j&gt;},
-              div?real&lt;=real(real::T){&lt;j&gt;},
-              minus?real&lt;=real(real::T){&lt;j&gt;},
-              as?str&lt;=real(str::T){&lt;j&gt;},
-              as?int&lt;=real(int::T){&lt;j&gt;},
-              math?real&lt;=(str::T){&lt;j&gt;},
-              as?rec&lt;=bool(rec::T){&lt;j&gt;},
-              zero?bool&lt;=bool(){&lt;j&gt;},
-              one?bool&lt;=bool(){&lt;j&gt;},
-              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
-              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
-              meet?bool&lt;=bool(bool::T){&lt;j&gt;},
-              join?bool&lt;=bool(bool::T){&lt;j&gt;},
-              not?bool&lt;=bool(){&lt;j&gt;},
-              as?str&lt;=bool(str::T){&lt;j&gt;},
-              as?bool&lt;=bool(bool::T){&lt;j&gt;},
-              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
-              as?int&lt;=bool(int::T){&lt;j&gt;},
-              as?real&lt;=bool(real::T){&lt;j&gt;},
-              deriv?bytes{?}&lt;=bytes(bytes::T){&lt;j&gt;},
-              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
-              zero?bytes&lt;=bytes(){&lt;j&gt;},
-              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
-              as?str&lt;=bytes(str::T){&lt;j&gt;},
-              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
-              deriv?str{?}&lt;=str(str::T){&lt;j&gt;},
-              reverse?str&lt;=str(){&lt;j&gt;},
-              zero?str&lt;=str(){&lt;j&gt;},
-              gt?bool&lt;=str(str::T){&lt;j&gt;},
-              gte?bool&lt;=str(str::T){&lt;j&gt;},
-              lt?bool&lt;=str(str::T){&lt;j&gt;},
-              lte?bool&lt;=str(str::T){&lt;j&gt;},
-              plus?str&lt;=str(str::T){&lt;j&gt;},
-              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
-              ucase?str&lt;=str(){&lt;j&gt;},
-              lcase?str&lt;=str(){&lt;j&gt;},
-              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
-              as?bool&lt;=str(bool::T){&lt;j&gt;},
-              as?int&lt;=str(int::T){&lt;j&gt;},
-              as?real&lt;=str(real::T){&lt;j&gt;},
-              as?uri&lt;=str(uri::T){&lt;j&gt;},
-              split?lst&lt;=str(str::T){&lt;j&gt;},
-              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
-              has?str{?}&lt;=str(str::T){&lt;j&gt;},
-              select?lst&lt;=str(str::T){&lt;j&gt;},
-              update?str&lt;=str(rec::T){&lt;j&gt;},
-              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
-              components?rec&lt;=uri(){&lt;j&gt;},
-              rshift?uri{*}&lt;=uri(C{*}::T){&lt;j&gt;},
-              as?rec&lt;=uri(rec::T){&lt;j&gt;},
-              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
-              merge?uri&lt;=uri{*}(){&lt;j&gt;},
-              split?uri{*}&lt;=uri(){&lt;j&gt;},
-              deriv?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              deriv?uri&lt;=uri(lst[{*}uri{**}]::T){&lt;j&gt;},
-              localize?uri&lt;=uri(){&lt;j&gt;},
-              name?uri&lt;=uri(){&lt;j&gt;},
-              neg?uri&lt;=uri(){&lt;j&gt;},
-              minus?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
-              plus?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              link?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
-              shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              one?uri&lt;=uri(){&lt;j&gt;},
-              zero?uri&lt;=uri(){&lt;j&gt;},
-              sum?uri&lt;=uri{*}(){&lt;j&gt;},
-              prod?uri&lt;=uri{*}(){&lt;j&gt;},
-              path?uri&lt;=uri(uri::T){&lt;j&gt;},
-              q?uri&lt;=uri(rec::T){&lt;j&gt;},
-              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
-              pow?uri&lt;=uri(int::T){&lt;j&gt;},
-              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
-              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
-              host?uri{?}&lt;=uri(){&lt;j&gt;},
-              host?uri&lt;=uri(uri::T){&lt;j&gt;},
-              port?int{?}&lt;=uri(){&lt;j&gt;},
-              port?uri&lt;=uri(int::T){&lt;j&gt;},
-              select?uri&lt;=uri(rec::T){&lt;j&gt;},
-              select?uri{?}&lt;=uri(lst::T){&lt;j&gt;},
-              as?lst&lt;=uri(lst::T){&lt;j&gt;},
-              as?str&lt;=uri(str::T){&lt;j&gt;},
-              as?int&lt;=uri(int::T){&lt;j&gt;},
-              as?uri&lt;=uri(uri::T){&lt;j&gt;},
-              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
-              split?lst&lt;=uri(uri::T){&lt;j&gt;},
-              rot?uri{?}&lt;=uri(int::T){&lt;j&gt;},
-              meet?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              join?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
-              hmult?uri&lt;=uri(uri{**}::T){&lt;j&gt;},
-              conv?uri&lt;=uri(){&lt;j&gt;},
-              mapp?rel&lt;=rel(#::T){&lt;j&gt;},
-              as?lst&lt;=rel(lst::T){&lt;j&gt;},
-              as?rec&lt;=rel(rec::T){&lt;j&gt;},
-              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
-              merge?rel{*}&lt;=rel{*}(){&lt;j&gt;},
-              split?rel{*}&lt;=rel(){&lt;j&gt;},
-              split?rel&lt;=A(rel::T){&lt;j&gt;},
-              dom?&lt;=rel(){&lt;j&gt;},
-              rng?&lt;=rel(){&lt;j&gt;},
-              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
-              select?rel{**}&lt;=rel{**}(lst::T){&lt;j&gt;},
-              deriv?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
-              deriv?rel{**}&lt;=rel{**}(lst[{*}rel{**}]::T){&lt;j&gt;},
-              plus?rel{*}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
-              minus?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
-              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
-              meet?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
-              join?rel{**}&lt;=rel{**}(rel{**}::T){&lt;j&gt;},
-              hmult?rel{**}&lt;=rel(rel{**}::T){&lt;j&gt;},
-              shuffle?rel{*}&lt;=rel{*}(rel{*}::T){&lt;j&gt;},
-              prod?rel{**}&lt;=rel{**}(){&lt;j&gt;},
-              neg?rel{-1}&lt;=rel(){&lt;j&gt;},
-              sum?rel{*}&lt;=rel{*}(){&lt;j&gt;},
-              conv?rel&lt;=rel(){&lt;j&gt;},
-              reassoc?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;},
-              converse?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;},
-              cascade?&lt;=rel(){&lt;j&gt;},
-              cycle?int&lt;=rel(){&lt;j&gt;},
-              one?rel&lt;=rel{?}(){&lt;j&gt;},
-              zero?rel&lt;=rel{?}(){&lt;j&gt;},
-              cascade?&lt;=lst(){&lt;j&gt;},
-              rot?lst&lt;=lst(int::T){&lt;j&gt;},
-              deriv?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              mapp?lst&lt;=lst(#::T){&lt;j&gt;},
-              zero?lst&lt;=lst(){&lt;j&gt;},
-              one?lst&lt;=lst(){&lt;j&gt;},
-              cycle?int&lt;=lst(){&lt;j&gt;},
-              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              neg?lst&lt;=lst(){&lt;j&gt;},
-              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
-              hmult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
-              split?lst&lt;=A(lst::T){&lt;j&gt;},
-              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
-              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
-              merge?str&lt;=lst(str::T){&lt;j&gt;},
-              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
-              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
-              sum?lst&lt;=lst{*}(){&lt;j&gt;},
-              split?lst{*}&lt;=lst(){&lt;j&gt;},
-              prod?lst&lt;=lst{*}(){&lt;j&gt;},
-              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
-              select?lst&lt;=lst(rec::T){&lt;j&gt;},
-              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
-              pow?lst&lt;=lst(int::T){&lt;j&gt;},
-              as?uri&lt;=lst(uri::T){&lt;j&gt;},
-              as?lst&lt;=lst(lst::T){&lt;j&gt;},
-              as?code&lt;=lst(code::T){&lt;j&gt;},
-              as?rel&lt;=lst(rel::T){&lt;j&gt;},
-              as?rec&lt;=lst(rec::T){&lt;j&gt;},
-              verify?bool&lt;=theory(carrier=&gt;lst::T,sample=&gt;lst::T){&lt;j&gt;},
-              mapp?rec&lt;=rec(#::T){&lt;j&gt;},
-              deriv?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
-              deriv?rec&lt;=rec(lst[{*}rec{**}]::T){&lt;j&gt;},
-              rot?rec&lt;=rec(int::T){&lt;j&gt;},
-              shuffle?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
-              conv?rec&lt;=rec(){&lt;j&gt;},
-              cycle?int&lt;=rec(){&lt;j&gt;},
-              as?rec&lt;=int(rec::T){&lt;j&gt;},
-              as?rec&lt;=str(rec::T){&lt;j&gt;},
-              as?lst&lt;=rec(lst::T){&lt;j&gt;},
-              as?uri&lt;=rec(uri::T){&lt;j&gt;},
-              zero?rec&lt;=rec(){&lt;j&gt;},
-              one?rec&lt;=rec(){&lt;j&gt;},
-              reverse?rec&lt;=rec(){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
-              split?rec&lt;=A(rec::T){&lt;j&gt;},
-              split?rec{*}&lt;=rec(){&lt;j&gt;},
-              merge?rec&lt;=rec{*}(){&lt;j&gt;},
-              as?rel&lt;=rec(rel::T){&lt;j&gt;},
-              dom?A{*}&lt;=rec(){&lt;j&gt;},
-              rng?A{*}&lt;=rec(){&lt;j&gt;},
-              plus?rec&lt;=rec{**}(rec{??}::T){&lt;j&gt;},
-              minus?rec&lt;=rec{**}(rec::T){&lt;j&gt;},
-              neg?rec&lt;=rec(){&lt;j&gt;},
-              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
-              meet?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
-              join?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
-              hmult?rec&lt;=rec(rec{**}::T){&lt;j&gt;},
-              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
-              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
-              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
-              sum?rec&lt;=rec{*}(){&lt;j&gt;},
-              cascade?&lt;=rec(){&lt;j&gt;},
-              as?rec&lt;=inst(rec::T){&lt;j&gt;},
-              args?lst&lt;=inst(){&lt;j&gt;},
-              as?code&lt;=inst(code::T){&lt;j&gt;},
-              update?inst&lt;=inst(rec::T){&lt;j&gt;},
-              inactive?inst&lt;=inst(){&lt;j&gt;},
-              active?inst&lt;=inst(){&lt;j&gt;},
-              as?lst&lt;=code(lst::T){&lt;j&gt;},
-              as?lst&lt;=inst(lst::T){&lt;j&gt;},
-              as?inst&lt;=code(inst::T){&lt;j&gt;},
-              compose?code&lt;=code(code::T){&lt;j&gt;},
-              update?code&lt;=code(rec::T){&lt;j&gt;},
-              end?{0}&lt;=code(){&lt;j&gt;},
-              id?code&lt;=code(){&lt;j&gt;},
-              neg?code{-1}&lt;=code(){&lt;j&gt;},
-              plus?code&lt;=code(code::T){&lt;j&gt;},
-              as?code&lt;=memspace(code::T){&lt;j&gt;},
-              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
-              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
-              random?int&lt;=A{?}(int{?}::T){&lt;j&gt;},
-              is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;},
-              dedup?A{**}&lt;=A{**}(){&lt;j&gt;},
-              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
-              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
-              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
-              eq?bool&lt;=A(A::T){&lt;j&gt;},
-              neq?bool&lt;=A(A::T){&lt;j&gt;},
-              eq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
-              neq?bool&lt;=rel{**}(A::T){&lt;j&gt;},
-              gt?bool&lt;=A(A::T){&lt;j&gt;},
-              gte?bool&lt;=A(A::T){&lt;j&gt;},
-              lt?bool&lt;=A(A::T){&lt;j&gt;},
-              lte?bool&lt;=A(A::T){&lt;j&gt;},
-              id?A&lt;=A(){&lt;j&gt;},
-              id?A{*}&lt;=A{*}(){&lt;j&gt;},
-              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              cc?int&lt;=A{*}(){&lt;j&gt;},
-              cs?int&lt;=A{*}(){&lt;j&gt;},
-              cp?int&lt;=A{*}(){&lt;j&gt;},
-              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
-              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
-              branch?B{*}&lt;=A{?}({*}uri::T=&gt;B{+}::T){&lt;j&gt;},
-              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
-              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
-                                                    code=&gt;A{*}::T,
-                                                    {?}until=&gt;bool::T,
-                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
-              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
-              swap?&lt;=A(B::T){&lt;j&gt;},
-              *uri::T,
-              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
-              hash?uri&lt;=#(#::T){&lt;j&gt;},
-              profile?profile_report&lt;=(){&lt;j&gt;},
-              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
-              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
-              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
-              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
-              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
-              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
-              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
-              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
-              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
-              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
-              isa?type{?}&lt;=type(#{**}::T){&lt;j&gt;},
-              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
-              test?bool&lt;=int(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=rec(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=rel(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=bool(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=lst(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=uri(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=str(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=real(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=bytes(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=code(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=type(#{*}::T){&lt;j&gt;},
-              test?bool&lt;=inst(#{*}::T){&lt;j&gt;},
-              cascade?int&lt;=int(){&lt;j&gt;},
-              cascade?bool&lt;=bool(){&lt;j&gt;},
-              cascade?real&lt;=real(){&lt;j&gt;},
-              cascade?str&lt;=str(){&lt;j&gt;},
-              cascade?uri&lt;=uri(){&lt;j&gt;},
-              cascade?bytes&lt;=bytes(){&lt;j&gt;},
-              cause?fail{?}&lt;=fail(){&lt;j&gt;},
-              path?str&lt;=fail(){&lt;j&gt;},
-              reify?rec&lt;=fail(){&lt;j&gt;},
-              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
-              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
-              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
-              as?{0}&lt;=A(){&lt;j&gt;},
-              as?str&lt;=A(str::T){&lt;j&gt;},
-              as?B&lt;=A(#::T){&lt;j&gt;},
-              import?/m/space{*}&lt;=(#::T,uri{?}::T){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(#{*}::T){&lt;j&gt;},
-              as?B&lt;=A(B::T){&lt;j&gt;},
-              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
-              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
-              !#{?}::T,
-              !*#{?}::T,
-              !@#{?}::T,
-              auto_to?#&lt;=(#::T),
-              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              end?{0}&lt;=#{**}(){&lt;j&gt;},
-              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              cascade(lst{?}::T){&lt;j&gt;},
-              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              and?bool&lt;=A(bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T){&lt;j&gt;},
-              or?bool&lt;=A(bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T){&lt;j&gt;},
-              apply?&lt;=#(#{?}::T){&lt;j&gt;},
-              side?A&lt;=A(#::T){&lt;j&gt;},
-              tid?uri&lt;=#(){&lt;j&gt;},
-              vid?uri{?}&lt;=A(){&lt;j&gt;},
-              vid?A&lt;=A(uri::T){&lt;j&gt;},
-              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
-              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
-              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
-              split?&lt;=#(#{+}::T){&lt;j&gt;},
-              split?lst&lt;=#(lst::T){&lt;j&gt;},
-              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
-              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
-              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
-              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
-              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              ref?A{*}&lt;=uri(A{*}::T){&lt;j&gt;},
-              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              type?type&lt;=#(){&lt;j&gt;},
-              as?rec&lt;=type(rec::T){&lt;j&gt;},
-              parent?type&lt;=type(){&lt;j&gt;},
-              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
-              count?int&lt;=A{*}(){&lt;j&gt;},
-              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              explain?explain_report&lt;=(){&lt;j&gt;},
-              reify?rec&lt;=A(){&lt;j&gt;},
-              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-              parse(str::T){&lt;j&gt;},
-              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              save?#&lt;=#(){&lt;j&gt;},
-              ctor(),
-              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
-              as?str&lt;=docs(str::T){&lt;j&gt;}]]@/m</code></pre>
+              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -2475,13 +2476,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -2580,13 +2581,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -2667,7 +2668,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   action=&gt;action_theory::[
-   action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+   action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
    zero=&gt;&lt;noobj&gt;,
@@ -2681,13 +2682,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
@@ -2873,13 +2874,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3052,13 +3053,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3162,13 +3163,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3400,13 +3401,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3527,13 +3528,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -3642,13 +3643,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -3750,13 +3751,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -3866,13 +3867,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -3992,13 +3993,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4131,13 +4132,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4270,13 +4271,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -4388,13 +4389,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -4488,13 +4489,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -4612,13 +4613,13 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -4642,11 +4643,11 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
     <p class="mb-0 text-light"> a structured explanation of a resolved expression produced by explain()</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}equation" class="text-light">{?}equation</a> <span class="text-light">=&gt;</span> <a href="#"the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone"" class="text-info">&quot;the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite&#39;s explanation holds the term as written alone&quot;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
-  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
   <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
-  <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
+  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
+  <a href="#{?}equation" class="text-light">{?}equation</a> <span class="text-light">=&gt;</span> <a href="#"the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone"" class="text-info">&quot;the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite&#39;s explanation holds the term as written alone&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -4760,13 +4761,13 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -4876,7 +4877,7 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                  op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                  id=&gt;&lt;&gt;],
                 action=&gt;action_theory::[
-                 action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                 action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                  zero=&gt;&lt;noobj&gt;,
@@ -4890,13 +4891,13 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                  id=&gt;&lt;&gt;],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  zero=&gt;&lt;noobj&gt;,
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                  zero=&gt;&lt;noobj&gt;,
                  one=&gt;id(),
@@ -5016,13 +5017,13 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -5129,13 +5130,13 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -5244,13 +5245,13 @@ fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]</code></pre>
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -5379,13 +5380,13 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
                        op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                        id=&gt;[id()=&gt;id()]],
                       monoid_action_a=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                       action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
                        monoid=&gt;add_monoid],
                       monoid_action_b=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                       action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
@@ -5417,9 +5418,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
   <a href="#{?}sugar" class="text-light">{?}sugar</a> <span class="text-light">=&gt;</span> <a href="#'custom instruction syntax sugars given to the parser'" class="text-info">&#39;custom instruction syntax sugars given to the parser&#39;</a>
   <a href="#{?}reference" class="text-light">{?}reference</a> <span class="text-light">=&gt;</span> <a href="#"the referred instsets by vid, in import order (earlier takes precedence): a union's membership"" class="text-info">&quot;the referred instsets by vid, in import order (earlier takes precedence): a union&#39;s membership&quot;</a>
   <a href="#{?}prefix" class="text-light">{?}prefix</a> <span class="text-light">=&gt;</span> <a href="#'short scheme => the vid it denotes, as import(__m__math, math) binds it (math:cos names __m__math__inst__cos)'" class="text-info">cos)&#39;</a>
-  <a href="#{?}redirect" class="text-light">{?}redirect</a> <span class="text-light">=&gt;</span> <a href="#"short name => the homes it may denote, uri{*}, the one it resolves to first (count => __m__inst__count), its own over its enclosing machine's: a name's row reads at redirect__<name>, and a write there replaces its homes"" class="text-info">&lt;name&gt;, and a write there replaces its homes&quot;</a>
-  <a href="#{?}redirect_version" class="text-light">{?}redirect_version</a> <span class="text-light">=&gt;</span> <a href="#'the version counter of the short names and the precedence: every write to either moves it, and no machine takes a write there'" class="text-info">&#39;the version counter of the short names and the precedence: every write to either moves it, and no machine takes a write there&#39;</a>
-  <a href="#{?}precedence" class="text-light">{?}precedence</a> <span class="text-light">=&gt;</span> <a href="#"the instruction-set URIs a short name of several homes resolves under, in order, a __m home before any; the enclosing machine's until this level writes its own, noobj withdrawing it"" class="text-info">m home before any; the enclosing machine&#39;s until this level writes its own, noobj withdrawing it&quot;</a>
+  <a href="#{?}redirect" class="text-light">{?}redirect</a> <span class="text-light">=&gt;</span> <a href="#"small uri => the big uris it may denote, uri{*}, the one it resolves to first (count => __m__inst__count), its own before its enclosing machine's: a small uri's row reads at redirect__<small>, and a write there replaces its big uris at that level"" class="text-info">&lt;small&gt;, and a write there replaces its big uris at that level&quot;</a>
+  <a href="#{?}redirect_version" class="text-light">{?}redirect_version</a> <span class="text-light">=&gt;</span> <a href="#'the version counter of the small uris and the precedence: every write to either moves it, and no machine takes a write there'" class="text-info">&#39;the version counter of the small uris and the precedence: every write to either moves it, and no machine takes a write there&#39;</a>
+  <a href="#{?}precedence" class="text-light">{?}precedence</a> <span class="text-light">=&gt;</span> <a href="#"the instruction-set URIs a small uri of several big uris resolves under, in order, a __m big uri before any; the enclosing machine's until this level writes its own, noobj withdrawing it"" class="text-info">m big uri before any; the enclosing machine&#39;s until this level writes its own, noobj withdrawing it&quot;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__int">
@@ -5468,7 +5469,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
                 op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
                 id=&gt;1],
                right_monoid_action=&gt;right_monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/plus[/m/int]?rng=/m/int&amp;dom=/m/int&gt;,
                 monoid=&gt;add_monoid],
                poset=&gt;poset_theory::[order=&gt;id()]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
@@ -5584,13 +5585,13 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -5669,7 +5670,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
                 op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                action=&gt;action_theory::[
-                action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;&lt;noobj&gt;,
@@ -5683,13 +5684,13 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
                 op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
@@ -5801,13 +5802,13 @@ law::not_a_law        [-- no law: the union names no such label          --]
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -5916,13 +5917,13 @@ law::not_a_law        [-- no law: the union names no such label          --]
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -6028,13 +6029,13 @@ cs:src/#?lockq -&gt; noobj    [-- releases the lock --]</code></pre>
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -6113,13 +6114,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                 op=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[noobj]],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/lst&amp;dom=/m/lst&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/lst&amp;dom=/m/lst&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;[noobj],
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/lst&amp;dom=/m/lst&amp;args=[/m/lst{**}]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst{**}]?rng=/m/lst&amp;dom=/m/lst&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;[noobj],
                 one=&gt;id(),
@@ -6233,13 +6234,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -6340,13 +6341,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -6442,13 +6443,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -6550,13 +6551,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -6661,13 +6662,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -6784,13 +6785,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -6903,13 +6904,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -7010,13 +7011,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -7112,13 +7113,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -7214,13 +7215,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                        op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                        id=&gt;[id()=&gt;id()]],
                       monoid_action_a=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                       action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
                        monoid=&gt;add_monoid],
                       monoid_action_b=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                       action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
@@ -7320,13 +7321,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -7405,7 +7406,7 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                           op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                           id=&gt;&lt;&gt;],
                          action=&gt;action_theory::[
-                          action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                          action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                           scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                           zero=&gt;&lt;noobj&gt;,
@@ -7419,13 +7420,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                           id=&gt;&lt;&gt;],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                           zero=&gt;&lt;noobj&gt;,
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                           zero=&gt;&lt;noobj&gt;,
                           one=&gt;id(),
@@ -7532,13 +7533,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -7626,7 +7627,7 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   action=&gt;action_theory::[
-   action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+   action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
    zero=&gt;&lt;noobj&gt;,
@@ -7640,13 +7641,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
    id=&gt;&lt;&gt;],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
    zero=&gt;&lt;noobj&gt;,
    one=&gt;id(),
@@ -7765,13 +7766,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -7917,13 +7918,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                          op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                          id=&gt;[id()=&gt;id()]],
                         monoid_action_a=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                         action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
                          monoid=&gt;add_monoid],
                         monoid_action_b=&gt;monoid_action_theory::[
-                         action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                         action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                          add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                          zero=&gt;[=&gt;],
                          one=&gt;id(),
@@ -8076,13 +8077,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -8106,22 +8107,22 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
-  <a href="#{?}leaf" class="text-light">{?}leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
-  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#'named child reports, each with its own format'" class="text-info">&#39;named child reports, each with its own format&#39;</a>
-  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
-  <a href="#{?}depth" class="text-light">{?}depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
-  <a href="#{?}level" class="text-light">{?}level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
-  <a href="#{?}path" class="text-light">{?}path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
-  <a href="#{?}machine" class="text-light">{?}machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
-  <a href="#{?}place" class="text-light">{?}place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
-  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
-  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
-  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
-  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
   <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
+  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
+  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
+  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
+  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
+  <a href="#{?}place" class="text-light">{?}place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
+  <a href="#{?}machine" class="text-light">{?}machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
+  <a href="#{?}path" class="text-light">{?}path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
+  <a href="#{?}level" class="text-light">{?}level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
+  <a href="#{?}depth" class="text-light">{?}depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
+  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#'named child reports, each with its own format'" class="text-info">&#39;named child reports, each with its own format&#39;</a>
+  <a href="#{?}leaf" class="text-light">{?}leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
+  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -8174,13 +8175,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
                 op=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[noobj]],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/lst&amp;dom=/m/lst&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/lst&amp;dom=/m/lst&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;[noobj],
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/lst&amp;dom=/m/lst&amp;args=[/m/lst{**}]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst{**}]?rng=/m/lst&amp;dom=/m/lst&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;[noobj],
                 one=&gt;id(),
@@ -8302,13 +8303,13 @@ see sub::T</code></pre>
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -8480,13 +8481,13 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
                 op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[id()=&gt;id()]],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 zero=&gt;[=&gt;],
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 zero=&gt;[=&gt;],
                 one=&gt;id(),
@@ -8588,13 +8589,13 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -8678,13 +8679,13 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
                 op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
                 id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
                action=&gt;action_theory::[
-                action=&gt;!*&lt;/m/inst/select?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst]&gt;,
+                action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
                 scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
                 one=&gt;[{*}id()]],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/rel{**}&amp;dom=/m/rel{**}&amp;args=[/m/lst[{*}/m/rel{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rel{**}]]?rng=/m/rel{**}&amp;dom=/m/rel{**}&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rel{*}&amp;dom=/m/rel{**}&gt;,
                 zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
                 one=&gt;id(),
@@ -8801,13 +8802,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -8926,13 +8927,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                        op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                        id=&gt;[id()=&gt;id()]],
                       monoid_action_a=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                       action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
                        monoid=&gt;add_monoid],
                       monoid_action_b=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                       action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                        zero=&gt;[=&gt;],
                        one=&gt;id(),
@@ -9038,13 +9039,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -9149,13 +9150,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                         op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                         id=&gt;[id()=&gt;id()]],
                        monoid_action_a=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                        action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
                         monoid=&gt;add_monoid],
                        monoid_action_b=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                        action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                         zero=&gt;[=&gt;],
                         one=&gt;id(),
@@ -9322,13 +9323,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -9447,13 +9448,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
    id=&gt;[id()=&gt;id()]],
   monoid_action_a=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
    monoid=&gt;add_monoid],
   monoid_action_b=&gt;monoid_action_theory::[
-   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
    zero=&gt;[=&gt;],
    one=&gt;id(),
@@ -9554,13 +9555,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -9716,13 +9717,13 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
                 op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[id()=&gt;id()]],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 zero=&gt;[=&gt;],
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 zero=&gt;[=&gt;],
                 one=&gt;id(),
@@ -9828,13 +9829,13 @@ see pub::T</code></pre>
                  op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                  id=&gt;[id()=&gt;id()]],
                 monoid_action_a=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                 action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
                  monoid=&gt;add_monoid],
                 monoid_action_b=&gt;monoid_action_theory::[
-                 action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                 action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                  zero=&gt;[=&gt;],
                  one=&gt;id(),
@@ -9942,13 +9943,13 @@ see pub::T</code></pre>
                           op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                           id=&gt;[id()=&gt;id()]],
                          monoid_action_a=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                          action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
                           monoid=&gt;add_monoid],
                          monoid_action_b=&gt;monoid_action_theory::[
-                          action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                          action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                           add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                           zero=&gt;[=&gt;],
                           one=&gt;id(),
@@ -10075,13 +10076,13 @@ see pub::T</code></pre>
                    op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                    id=&gt;[id()=&gt;id()]],
                   monoid_action_a=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                   action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
                    monoid=&gt;add_monoid],
                   monoid_action_b=&gt;monoid_action_theory::[
-                   action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                   action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                    zero=&gt;[=&gt;],
                    one=&gt;id(),
@@ -10155,7 +10156,7 @@ see pub::T</code></pre>
                         op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                         id=&gt;&lt;&gt;],
                        action=&gt;action_theory::[
-                        action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                        action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                         scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                         zero=&gt;&lt;noobj&gt;,
@@ -10169,13 +10170,13 @@ see pub::T</code></pre>
                         op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                         id=&gt;&lt;&gt;],
                        monoid_action_a=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                        action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                         zero=&gt;&lt;noobj&gt;,
                         one=&gt;id(),
                         monoid=&gt;add_monoid],
                        monoid_action_b=&gt;monoid_action_theory::[
-                        action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                        action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                         add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                         zero=&gt;&lt;noobj&gt;,
                         one=&gt;id(),
@@ -10300,13 +10301,13 @@ theory_form::add_monoid   [-- a one-op theory: the instruction family its op bin
                   op=&gt;!*&lt;/m/inst/shuffle?rng=/m/rec&amp;dom=/m/rec&gt;,
                   id=&gt;[id()=&gt;id()]],
                  monoid_action_a=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/rot?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/int]&gt;,
+                  action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
                   monoid=&gt;add_monoid],
                  monoid_action_b=&gt;monoid_action_theory::[
-                  action=&gt;!*&lt;/m/inst/deriv?rng=/m/rec&amp;dom=/m/rec&amp;args=[/m/lst[{*}/m/rec{**}]]&gt;,
+                  action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/rec{**}]]?rng=/m/rec&amp;dom=/m/rec&gt;,
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                   zero=&gt;[=&gt;],
                   one=&gt;id(),
@@ -10397,7 +10398,7 @@ xyz -&gt; 5                        [-- undeclared: xyz may hold anything, and th
                 op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                action=&gt;action_theory::[
-                action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;&lt;noobj&gt;,
@@ -10411,13 +10412,13 @@ xyz -&gt; 5                        [-- undeclared: xyz may hold anything, and th
                 op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;],
                monoid_action_a=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
                 monoid=&gt;add_monoid],
                monoid_action_b=&gt;monoid_action_theory::[
-                action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                 add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;id(),
@@ -10522,7 +10523,7 @@ a/b/c/                           [-- relative/branch uri            --]
     
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">442</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">443</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -10534,7 +10535,7 @@ a/b/c/                           [-- relative/branch uri            --]
             placeholder="filter by keyword" autocomplete="off" writecheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 442 of 442</span>
+            aria-live="polite" aria-atomic="true">showing 443 of 443</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__inst__active">
@@ -14099,11 +14100,11 @@ marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;]) [-- //1: a weight is a place&#39;s shar
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__id-doc-0-tab').click();document.getElementById('__m__inst__id-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">id?A&lt;=A(){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span><a href="../theory/laws.html#idempotent"><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></a><a href="../theory/laws.html#involution"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span></a><a href="../theory/laws.html#unit"><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span></a><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id?rng=A&amp;dom=A&amp;args</code></pre></a></div>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span><a href="../theory/laws.html#idempotent"><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></a><a href="../theory/laws.html#involution"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span></a><a href="../theory/laws.html#unit"><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span></a><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id[,]?rng=A&amp;dom=A</code></pre></a></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__id-doc-0-tab').click();document.getElementById('__m__inst__id-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">id?A{*}&lt;=A{*}(){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span><a href="../theory/laws.html#idempotent"><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></a><a href="../theory/laws.html#involution"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span></a><a href="../theory/laws.html#unit"><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span></a><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id?rng=A{*}&amp;dom=A{*}&amp;args</code></pre></a></div>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span><a href="../theory/laws.html#idempotent"><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></a><a href="../theory/laws.html#involution"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span></a><a href="../theory/laws.html#unit"><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span></a><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id[,]?rng=A{*}&amp;dom=A{*}</code></pre></a></div>
 </div>
 </div>
     
@@ -17011,16 +17012,53 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">reassoc</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__rel" data-bs-toggle="tooltip" title="domain" class="code text-info">rel</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__rel{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rel{?}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__uri" data-bs-toggle="tooltip" title="domain" class="code text-info">uri</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__uri" data-bs-toggle="tooltip" title="range" class="code text-success">uri</a></span></span>
         </span>
         <small class="text-muted code">/m/inst/reassoc</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__reassoc-doc-0-tab').click();document.getElementById('__m__inst__reassoc-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">reassoc?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__reassoc-doc-0-tab').click();document.getElementById('__m__inst__reassoc-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">reassoc?uri&lt;=uri(){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span><a href="../theory/laws.html#idempotent"><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></a><a href="../theory/laws.html#involution"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span></a><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__reassoc" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">reassoc?uri&lt;=uri(){&lt;j&gt;}</code></pre></a></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__reassoc-doc-1-tab').click();document.getElementById('__m__inst__reassoc-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">reassoc?rel{?}&lt;=rel(uri{?}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
+    <div class="card-body border-top p-0">
+    <ul class="nav nav-pills p-2 bg-dark" id="__m__inst__reassoc-pills" role="tablist">
+        <li class="nav-item disabled me-2">
+            <span class="nav-link disabled py-1 px-0 text-muted" style="font-size:0.75rem;">polymorph:</span>
+        </li>
+        <li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2 active text-start h-100"
+        id="__m__inst__reassoc-doc-0-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__reassoc-doc-0"
+        type="button" role="tab" aria-selected="true"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 1
+    </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__reassoc-doc-1-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__reassoc-doc-1"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 2
+    </button>
+</li>
+    </ul>
+    <div class="tab-content" id="__m__inst__reassoc-content">
+        <div class="tab-pane fade show active" id="__m__inst__reassoc-doc-0" role="tabpanel" aria-labelledby="__m__inst__reassoc-doc-0-tab">
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> uri concatenation stores the same path for \((a/b)/c\) and \(a/(b/c)\). reassociation is the identity in both directions and preserves every branch</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the same uri" class="text-success">the same uri</a></pre>
+</div><div class="card-body border-top py-2">
+    <small class="text-muted fw-bold">examples:</small>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&lt;a/b/c&gt;.reassoc() [-- &lt;a/b/c&gt; --]
+&lt;a/{b,c}/d&gt;.{-1}reassoc() [-- &lt;a/{b,c}/d&gt; --]</code></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__reassoc-doc-1" role="tabpanel" aria-labelledby="__m__inst__reassoc-doc-1-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a rotation grouping one nested relation&#39;s first two parts: \(\alpha^{-1}\bigl(a \Rightarrow (b \Rightarrow c)\bigr) = (a \Rightarrow b) \Rightarrow c\), a negative span running the converse \(\alpha\) at the same path. each part can itself be a relation; the rotation preserves their order and values, and the rebuilt relation is an unaddressed rel::T with the original span and point. the inner relation being rotated must be an unaddressed plain rel with unit span and point; if the path reaches no relation or it cannot be rotated, the result is noobj</p>
 </div><div class="card-body py-2">
@@ -17030,6 +17068,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">(a=&gt;b=&gt;c).reassoc() [-- ((a=&gt;b)=&gt;c) --]
 ((a=&gt;b)=&gt;c).{-1}reassoc() [-- a=&gt;(b=&gt;c) --]
 (a=&gt;b=&gt;c=&gt;d).reassoc(rng) [-- a=&gt;((b=&gt;c)=&gt;d) --]</code></pre>
+</div>
+</div>
+    </div>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reduce">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -17133,9 +17174,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the repeated application results" class="text-success">the repeated application results</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
   <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
-  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
+  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
   <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
 </pre>
 </div>
@@ -19223,9 +19264,9 @@ nat::6.type()-&lt;[tid(),vid()] [-- [/m/int, nat] non-base types tids are the ty
             <span class="code text-warning fw-bold">branch_collapse</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/branch_collapse?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/branch_collapse[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">branch_collapse?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the additive like-term law, law-indexed: equal members of any occurrence of the algebra&#39;s additive op collapse to the single member with the summed coefficients -- on the code ring (S read from \(\mathrm{object}[\mathrm{code}].\mathrm{law}\), \(S = \mathrm{branch}\)) \(\mathrm{branch}(+2, +4, +2) \leadsto \mathrm{branch}(+2\{2\}, +4)\) -- the additive normal form the code ring&#39;s distributivity law consumes
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19238,9 +19279,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">branch_factor</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/branch_factor?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/branch_factor[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">branch_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the left-distributive normal form, law-indexed: members of the algebra&#39;s additive op that all start with the same pure instruction share it ahead of the op -- \(\mathrm{branch}(a \cdot b, a \cdot c) \leadsto a \cdot \mathrm{branch}(b, c)\), \(ab + ac = a(b + c)\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \(a^m b + a^n c \leadsto a^m (b + a^{n-m} c)\)) and taking one obj at a time (a map, filter or flatmap), every member keeping a remainder, and the factored branch keeping its members&#39; grain
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19253,9 +19294,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">branch_inline</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/branch_inline?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/branch_inline[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">branch_inline?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the one-term sum law, law-indexed: an occurrence of the algebra&#39;s additive op with a single member is that member added to nothing -- \(\mathrm{a} \cdot \mathrm{branch}(b) \cdot \mathrm{c} \leadsto \mathrm{a} \cdot b \cdot \mathrm{c}\), the frame&#39;s own coefficient folded into the member, \(\mathrm{branch}\{c\}(b) \leadsto b\{c\}\) -- a non-call member unwraps as the map that emits it, \(\mathrm{branch}(x) \leadsto \mathrm{map}(x)\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19268,9 +19309,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">derivation_contraction</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/derivation_contraction?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/derivation_contraction[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">derivation_contraction?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> folds a derived instruction&#39;s primitive composition back to the derived operation, from the type&#39;s declared \(\mathrm{derivation}\): \(\mathrm{plus} \cdot \mathrm{neg} \leadsto \mathrm{minus}\), \(\mathrm{mult} \cdot \mathrm{inv} \leadsto \mathrm{div}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19283,9 +19324,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">else_after_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/else_after_count?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/else_after_count[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> count is total, so an else after it is dead code: \(\mathrm{count} \cdot \mathrm{else}(x) \leadsto \mathrm{count}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19301,9 +19342,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">explain_analysis</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/explain_analysis?rng=/m/code{?}&amp;dom=/m/code&amp;args&amp;zindex=1000</small>
+        <small class="text-muted code">/m/inst/rewrite/explain_analysis[,]?rng=/m/code{?}&amp;dom=/m/code&amp;zindex=1000</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> rewrites a().b().c().explain() to explain_analysis(a().b().c()), carrying trailing insts (e.g. &gt;&gt;format) — \(\mathrm{explain} \leadsto \mathrm{explain\_analysis}(\ldots)\), mirror of profile_analysis
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19316,9 +19357,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">explain_equation</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/explain_equation?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/explain_equation[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">explain_equation?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> an explain extension: the equation the chain realizes, in unicode, at explain()&gt;&gt;ext/equation/format and explain()&gt;&gt;equation, the expression as written = the plan that runs (a place&#39;s part is Δ₁g, the whole read by address g, a layout&#39;s lanes Σₚ), the term as written at explain()&gt;&gt;desc&gt;&gt;rewrite&gt;&gt;equation, and rendered after explain()&gt;&gt;format&#39;s table when the plan lays out lanes or is not the expression as written
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19331,9 +19372,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">explain_topology</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/explain_topology?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/explain_topology[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">explain_topology?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> an explain extension: the distribution topology of the compiled chain, its point coefficients alone (the seed, each lane&#39;s share and what its instructions leave, the merge at home and what the master&#39;s instructions leave), as data at explain()&gt;&gt;ext/topology/flow, drawn at explain()&gt;&gt;ext/topology/format and appended to explain()&gt;&gt;format. A lane with levels left re-plans where it runs, so that machine explains it (a peer is asked over the network) and its subtree is drawn inside the lane
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19346,9 +19387,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">filter_float</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/filter_float?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/filter_float[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">filter_float?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> A meta-filter \(W_n \in \{\mathrm{take}(n),\mathrm{skip}(n)\}\), n a literal int, chooses by position alone, so it slides left past every pure step with fixed arguments that answers one copy per copy, whatever the carrier: \(f_1 \cdots f_k \cdot W_n \leadsto W_n \cdot f_1 \cdots f_k\), each \(f_i\) with \(c_{dom} = c_{rng} = 1\). A run of pure, total filters on one carrier commutes, so it sorts by rank \(c/(1-s)\), its cost over the share it drops: an equality first, a type check last, a disequality after it.
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19361,9 +19402,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">form_map_unwrap</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/form_map_unwrap?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/form_map_unwrap[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the stream lift unwraps: a mapping of a mapper is the mapper, \(\mathrm{map}(f) \leadsto f\), where the operation of \(f\) declares the mapper form. e.g. \(\mathrm{map}(\mathrm{neg}) \leadsto \mathrm{neg}\), while \(\mathrm{map}(\mathrm{sum})\) stays
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19379,9 +19420,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">inverse_cancellation</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/inverse_cancellation?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/inverse_cancellation[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the inverse law \(f \cdot f^{-1} \leadsto \varepsilon\) on the declared opposing edge: an adjacent inverse pair with equal operands cancels -- \(x + 3 - 3 \leadsto x\), \(x \cdot 2 \div 2 \leadsto x\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19394,9 +19435,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_absorbing</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_absorbing?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_absorbing[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the absorbing law \(g \cdot f \leadsto f\): an operation of no argument declared absorbing at the chain&#39;s carrier, a constant, swallows the run before it that cannot change what it answers -- pure instructions that hand it one obj per obj and keep the carrier, a filter too when its dom is non-strict, any pure instruction when it answers noobj, never the seed. e.g. \((x + 3) \cdot \mathrm{zero} \leadsto x \cdot \mathrm{zero}\), while \(\{1,2,3\}.\mathrm{is}(\mathrm{gt}(1)).\mathrm{zero}\) keeps its filter
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19412,9 +19453,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_bsp</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_bsp?rng=/m/code{?}&amp;dom=/m/code&amp;args&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_bsp[,]?rng=/m/code{?}&amp;dom=/m/code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite]</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the superstep: a whole-frontier repeat (repeat?&lt;=A{*}) whose code is pure and floatable deals its frontier over the connected peers every pass -- \(\mathrm{repeat}^{\{*\}}(f) \leadsto \mathrm{repeat}^{\{*\}}(\mathrm{branch}^{\{*\}}_{\mathrm{part}}(p_1 \Rightarrow f, \ldots, p_n \Rightarrow f))\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP). A repeat past its statement&#39;s explain() or profile() stays home: it reads their report, which is never dealt
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19427,9 +19468,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_idempotent</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_idempotent?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_idempotent[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the idempotent law: an adjacent pair of an operation declared idempotent at the chain&#39;s carrier, its operands equal, is one, \(f \cdot f \leadsto f\). e.g. \(\mathrm{ucase} \cdot \mathrm{ucase} \leadsto \mathrm{ucase}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19445,9 +19486,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_involution</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_involution?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_involution[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the involution law: an adjacent pair of an operation that is an involution at the chain&#39;s carrier drops out, \(f \cdot f \leadsto \varepsilon\), as does a pair of the carrier&#39;s additive-group inverse. e.g. \(\mathrm{neg} \cdot \mathrm{neg} \leadsto \varepsilon\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19463,9 +19504,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_monoidic</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_monoidic?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_monoidic[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the monoidic law: a fold of a fold is the fold, \(f \cdot f \leadsto f\), for a reducer or join declared monoidic at the chain&#39;s carrier. e.g. \(\mathrm{sum} \cdot \mathrm{sum} \leadsto \mathrm{sum}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19481,13 +19522,13 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_poset</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_poset?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_poset[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                         is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                         is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                         filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                         filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_poset?code{?}&lt;=code([
+                         is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                         is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                         filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                         filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the poset law: two filters on one comparison are the filter on the stricter bound, the comparison evaluated to tell which, \(x &gt; a \wedge x &gt; b \Leftrightarrow x &gt; \max(a, b)\). e.g. \(\mathrm{is}(\mathrm{gt}(1)) \cdot \mathrm{is}(\mathrm{gt}(3)) \leadsto \mathrm{is}(\mathrm{gt}(3))\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19503,9 +19544,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_shard</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_shard?rng=/m/code{?}&amp;dom=/m/code&amp;args&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite]</small>
+        <small class="text-muted code">/m/inst/rewrite/law_shard[,]?rng=/m/code{?}&amp;dom=/m/code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite]</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the distribution kernel \((a+b) \cdot r = (a \cdot r + b \cdot r) \cdot \mathrm{combiner}(r)\) (Thm 19): factor the seed bulk over the connected peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer&#39;s combiner -- computed, never declared: \(\Sigma\) and \(\Pi\) recombine through themselves, \(\mathrm{count}\) through \(\Sigma\), \(\mathrm{order}(s)\) through \(\mathrm{kmerge}(s)\), \(\mathrm{group}([k \Rightarrow h])\) pointwise through \(\Sigma\) then \(\mathrm{combiner}(h)\) per key, and \(\mathrm{mean}\) through itself after its lift \(\ell\), each lane returning its mean weighted by its count -- \(\{1,2,3\}.f.\mathrm{count} \leadsto \mathrm{branch}(a \Rightarrow \{1,3\}.f.\mathrm{count},\ b \Rightarrow \{2\}.f.\mathrm{count}).\Sigma\). No run starts past a statement&#39;s explain() or profile(): what follows them reads their report, which is never dealt, and a run before them stops there, so they run at home, a &#39;;&#39; cap after them too
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19518,9 +19559,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">law_window</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/law_window?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/law_window[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/law_window?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">law_window?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> Compose adjacent nonnegative skip and take windows in order. A skip consumes at most the remaining limit, and a take tightens it.
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19533,9 +19574,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">map_nest</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/map_nest?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/map_nest[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the stream lift is idempotent: a mapping of a mapping is the mapping, whatever it maps, \(\mathrm{map}(\mathrm{map}(f)) \leadsto \mathrm{map}(f)\). e.g. \(\mathrm{map}(\mathrm{map}(\mathrm{sum})) \leadsto \mathrm{map}(\mathrm{sum})\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19551,7 +19592,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">pred_extract</span>
             <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#</span></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/pred_extract?args</small>
+        <small class="text-muted code">/m/inst/rewrite/pred_extract[,]</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/pred_extract(){&lt;j&gt;}</code></pre></div>
     
@@ -19561,9 +19602,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">profile_analysis</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/profile_analysis?rng=/m/code{?}&amp;dom=/m/code&amp;args&amp;zindex=1000</small>
+        <small class="text-muted code">/m/inst/rewrite/profile_analysis[,]?rng=/m/code{?}&amp;dom=/m/code&amp;zindex=1000</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> rewrites a().b().c().profile() to profile_analysis(a().b().c()), and a distribution plan&#39;s a().branch(…).profile_collate() to profile_collate(a().branch(…)), the master&#39;s run timed around its branch: \(\mathrm{profile} \leadsto \mathrm{profile\_analysis}(\ldots)\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19576,9 +19617,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">range_skip_take</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/range_skip_take?rng=/m/code{?}&amp;dom=/m/code&amp;args=[/m/rec]</small>
+        <small class="text-muted code">/m/inst/rewrite/range_skip_take[/m/rec]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> a window is a skip and a take, its bounds literal ints: \(\mathrm{range}(i, n) \leadsto \mathrm{skip}(i) \cdot \mathrm{take}(n)\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19594,9 +19635,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">split_merge_collapse</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/split_merge_collapse?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/split_merge_collapse[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> applies the abelian monoid law on split code paths: \(\mathrm{split}([f\{c_1\}, \ldots, f\{c_n\}]) \cdot \mathrm{merge} \leadsto f\{\sum_i c_i\}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19609,9 +19650,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">split_merge_left_factor</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/split_merge_left_factor?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/split_merge_left_factor[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages distributive ring law to pull common monoidally bound components to the right: \(\mathrm{split}([p \cdot d, p \cdot e]) \cdot \mathrm{merge} \leadsto p \cdot \mathrm{split}([d, e]) \cdot \mathrm{merge}\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19624,9 +19665,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">split_merge_right_factor</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/split_merge_right_factor?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/split_merge_right_factor[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> leverages distributive ring law to pull common monoidally bound components to the left: \(\mathrm{split}([d \cdot r, e \cdot r]) \cdot \mathrm{merge} \leadsto \mathrm{split}([d, e]) \cdot \mathrm{merge} \cdot r\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
@@ -19639,9 +19680,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
             <span class="code text-warning fw-bold">theory_unit_removal</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/inst/rewrite/theory_unit_removal?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/inst/rewrite/theory_unit_removal[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> the monoid&#39;s identity rule, stated once on monoid_theory and bound by every monoid instance of the operand&#39;s type: an operation applied to its own identity drops out, \(\mathrm{op}(\mathrm{id}) \leadsto \varepsilon\), and code&#39;s identity operation drops out of a chain, composition being adjacency. e.g. \(x + 0 \leadsto x\), \(x \cdot 1 \leadsto x\), \(x \cdot \langle\rangle \leadsto x\), \(x \cdot \mathrm{id} \leadsto x\)
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>

@@ -678,7 +678,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">9</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built January 1, 2027</span>
+            <span class="instset-built">built January 2, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -888,7 +888,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                        op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                        id=&gt;&lt;&gt;],
                       action=&gt;action_theory::[
-                       action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+                       action=&gt;!*&lt;/m/inst/select[/m/lst]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                        scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                        zero=&gt;&lt;noobj&gt;,
@@ -902,13 +902,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                        op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
                        id=&gt;&lt;&gt;],
                       monoid_action_a=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+                       action=&gt;!*&lt;/m/inst/rot[/m/int]?rng=/m/uri{?}&amp;dom=/m/uri&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                        zero=&gt;&lt;noobj&gt;,
                        one=&gt;id(),
                        monoid=&gt;add_monoid],
                       monoid_action_b=&gt;monoid_action_theory::[
-                       action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+                       action=&gt;!*&lt;/m/inst/deriv[/m/lst[{*}/m/uri{**}]]?rng=/m/uri&amp;dom=/m/uri&gt;,
                        add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                        zero=&gt;&lt;noobj&gt;,
                        one=&gt;id(),
@@ -969,12 +969,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rec describing a document database connection" class="text-info">a rec describing a document database connection</a> <span class="text-light">=&gt;</span> <a href="#a rec with fields for configuring a document database connection" class="text-success">a rec with fields for configuring a document database connection</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root type constraint — writes at document root must satisfy this type; defaults to rec::T'" class="text-info">&#39;the root type constraint — writes at document root must satisfy this type; defaults to rec::T&#39;</a>
-  <a href="#{?}serializer" class="text-light">{?}serializer</a> <span class="text-light">=&gt;</span> <a href="#'the serializer for BSON documents'" class="text-info">&#39;the serializer for BSON documents&#39;</a>
-  <a href="#pattern" class="text-light">pattern</a> <span class="text-light">=&gt;</span> <a href="#'the pattern for accessing documents'" class="text-info">&#39;the pattern for accessing documents&#39;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'connection uri (mongodb:____host:port__database?options)'" class="text-info">database?options)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}schema" class="text-light">{?}schema</a> <span class="text-light">=&gt;</span> <a href="#"the schema: [location => the instruction set of its collections' types, read at <its pattern's head>__schema, auto_def => where the space defines types on a write (a graph's labels; a table space's tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]"" class="text-info">schema, auto_def =&gt; where the space defines types on a write (a graph&#39;s labels; a table space&#39;s tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]&quot;</a>
   <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#'the route for accessing documents'" class="text-info">&#39;the route for accessing documents&#39;</a>
-  <a href="#{?}schema" class="text-light">{?}schema</a> <span class="text-light">=&gt;</span> <a href="#"the schema: [location => the instruction set of its collections' types, read at <its pattern's head>__schema, auto_def => where the space defines types on a write (a graph's labels; a table space's tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]"" class="text-info">schema, auto_def =&gt; where the space defines types on a write (a graph&#39;s labels; a table space&#39;s tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]&quot;</a>
+  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'connection uri (mongodb:____host:port__database?options)'" class="text-info">database?options)&#39;</a>
+  <a href="#pattern" class="text-light">pattern</a> <span class="text-light">=&gt;</span> <a href="#'the pattern for accessing documents'" class="text-info">&#39;the pattern for accessing documents&#39;</a>
+  <a href="#{?}serializer" class="text-light">{?}serializer</a> <span class="text-light">=&gt;</span> <a href="#'the serializer for BSON documents'" class="text-info">&#39;the serializer for BSON documents&#39;</a>
+  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root type constraint — writes at document root must satisfy this type; defaults to rec::T'" class="text-info">&#39;the root type constraint — writes at document root must satisfy this type; defaults to rec::T&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1044,7 +1044,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1054,7 +1054,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1064,7 +1064,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_mean</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_mean?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_mean[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_mean?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1074,7 +1074,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_select</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_select?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_select[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_select?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1084,7 +1084,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_sum</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_sum?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_sum[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_sum?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1094,7 +1094,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_sum_column</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_sum_column?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_sum_column[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_sum_column?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1104,7 +1104,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_where</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_where?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1114,7 +1114,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_where_count</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where_count?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where_count[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_where_count?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     
@@ -1124,7 +1124,7 @@ maps an obj to objs (rng_c = {0,})</p>
             <span class="code text-warning fw-bold">mql_where_limit</span>
             <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
         </span>
-        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where_limit?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+        <small class="text-muted code">/m/db/dcmnt/inst/rewrite/mql_where_limit[,]?rng=/m/code{?}&amp;dom=/m/code</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/db/dcmnt/inst/rewrite/mql_where_limit?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
     

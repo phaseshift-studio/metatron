@@ -202,7 +202,7 @@ mtron> *ring_theory?docq
 mtron> import(/m/strct,strct)
 ...
 mtron> */m/theory/+.-<[tid()=>vid()]>-.as(/m/strct/pipe_str::T)
-==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@3)]
 ```
 Look for the path from `rig_theory` through `ring_theory` to `polynomial_theory`. The diagram comes from
 the same template we used for runners. Each theory contributes an edge from the type it refines (`tid()`)
@@ -339,7 +339,7 @@ Now take the theory diagram from earlier and ask for HTML. Here are the first fe
 
 ```mtron
 mtron> */m/theory/+.-<[tid()=>vid()]>-.as(pipe_str::T).as(html::T)
-==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as[/m/strct/pipe_str]@3)]
 ```
 I learned to check the actual result at each step. In the docs machine I first got a record labeled
 `pipe_str` where I expected to see a tree. Importing `/m/strct` made the converter available. Seeing

@@ -953,16 +953,16 @@ mtron&gt; *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
                                 {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
            inst=&gt;[sql?rec{*}&lt;=tblespace(str::T){&lt;j&gt;}],
            rewrite=&gt;[
-            /m/db/tble/inst/rewrite/sql_count?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_sum?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_sum_column?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_mean?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_limit?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_offset?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_where?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_where_count?code{?}&lt;=code(){&lt;j&gt;},
-            /m/db/tble/inst/rewrite/sql_where_order?code{?}&lt;=code(){&lt;j&gt;},
+            sql_count?code{?}&lt;=code(){&lt;j&gt;},
+            sql_sum?code{?}&lt;=code(){&lt;j&gt;},
+            sql_sum_column?code{?}&lt;=code(){&lt;j&gt;},
+            sql_mean?code{?}&lt;=code(){&lt;j&gt;},
+            sql_limit?code{?}&lt;=code(){&lt;j&gt;},
+            sql_offset?code{?}&lt;=code(){&lt;j&gt;},
+            sql_offset_limit?code{?}&lt;=code(){&lt;j&gt;},
+            sql_where?code{?}&lt;=code(){&lt;j&gt;},
+            sql_where_count?code{?}&lt;=code(){&lt;j&gt;},
+            sql_where_order?code{?}&lt;=code(){&lt;j&gt;},
             ...(9 more)]]@/m/db/tble,
           desc=&gt;'relational tables, typed rows, and SQL rewrites within the ...',
           example=&gt;['*acme:customer.where[person=&gt;[name=&gt;_=&gt;age=&gt;?&gt;29]]'],
@@ -1116,9 +1116,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/55
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/57
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/56
+==&gt;[body=&gt;'another one']@tbledoc:note/58
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1176,6 +1176,8 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;54
 ==&gt;55
 ==&gt;56
+==&gt;57
+==&gt;58
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC
