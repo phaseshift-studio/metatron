@@ -143,8 +143,14 @@ the types of the three vertices in traversal order.
 \end{equation*}
 ```
 
-At $B$ the path continues through either $C$ or $D$ followed by $E$.
-Both paths rejoin at $F$. Distributivity gives a bracket for each complete path.
+The diagram is a **two-terminal series-parallel graph**. The paths $B \to C \to F$
+and $B \to D \to E \to F$ share their terminals in parallel. The edges
+$A \to B$ and $F \to G$ extend the network in series. See
+[Cosme-López and Pous (2017, §1)](https://doi.org/10.4230/LIPIcs.MFCS.2017.76).
+
+Distributivity preserves the paths through the graph. Expanding the product
+repeats the labels $AB$ and $FG$ in each word. The words alone cannot establish
+whether the paths share those vertices.
 
 $$
 AB(C+DE)FG = ABCFG + ABDEFG.
