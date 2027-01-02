@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -37,6 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -73,6 +75,10 @@ public class PolyProcessTest extends AbstractMetatronTest {
         assertEquals(pointer, step.at(jnt(0)));
         assertEquals(List.of(pointer), step.elements().toList());
         assertEquals(List.of(pointer), step.values().toList());
+        for (final String wildcard : List.of("+", "#")) {
+            assertEquals(pointer, step.atDirect(uri(wildcard)));
+            assertEquals(pointer, MCode.of(List.of(pointer)).atDirect(uri(wildcard)));
+        }
         assertEquals(0, runs.get(), "structural reads must not run the call or its argument");
         checkEquality(LOG, jnt(1), pointer.autoResolve(step), true);
     }
@@ -103,6 +109,40 @@ public class PolyProcessTest extends AbstractMetatronTest {
     }
 
     @Test
+    void anArgumentIsInspectedAsACallAndAppliedAsItsRange() {
+        final Inst outer = ObjmtronSerializer.parse("plus(mult(2))");
+        final Obj inner = outer.atDirect(jnt(0));
+        assertEquals(ObjmtronSerializer.<Obj>parse("mult(2)"), inner);
+        checkEquality(LOG, jnt(6), inner.apply(jnt(3)), true);
+        checkEquality(LOG, jnt(9), outer.apply(jnt(3)), true);
+        checkEquality(LOG, lst(jnt(11), jnt(20)), ObjmtronSerializer.parse("[plus(1),mult(2)].mapp(apply(10))").apply(), true);
+    }
+
+    @Test
+    void dataExpansionKeepsCallsWhole() {
+        final Inst step = ObjmtronSerializer.parse("plus(1)");
+        final Code code = MCode.of(List.of(step, step));
+        assertEquals(List.of(step, code), objs(step, code).elements().toList());
+        assertEquals(List.of(step), step.structureElements().toList());
+        assertEquals(List.of(code), code.structureElements().toList());
+    }
+
+    @Test
+    void anAnchoredEditWritesTheWholeInstruction() {
+        final var address = f("poly_process_test");
+        try {
+            final Inst step = ObjmtronSerializer.parse("plus(1)");
+            final Inst anchored = step.vid(address).asInst();
+            final Inst updated = anchored.at(jnt(0), jnt(2));
+            assertEquals(address, updated.vid());
+            assertEquals(step.tid(), updated.tid());
+            checkEquality(LOG, jnt(2), Machine.read(address).asInst().arg(0), true);
+        } finally {
+            Machine.write(address, noobj());
+        }
+    }
+
+    @Test
     void codeSlotsAcceptOnlyInstructions() {
         final Inst a = ObjmtronSerializer.parse("plus(1)");
         final Inst b = ObjmtronSerializer.parse("mult(2)");
@@ -112,6 +152,13 @@ public class PolyProcessTest extends AbstractMetatronTest {
         assertEquals(List.of(b, b), changed.jvm());
         assertThrows(MTronException.class, () -> original.at(jnt(1), jnt(7)));
         assertThrows(MTronException.class, () -> original.at(jnt(3), a));
+        for (final Obj key : List.of(jnt(1L << 32), uri("4294967296"), jnt(Integer.MAX_VALUE))) {
+            assertThrows(MTronException.class, () -> original.at(key, a));
+            assertSame(original, original.at(key, noobj()));
+            assertEquals(noobj(), original.atDirect(key));
+        }
+        assertEquals(List.of(a, a), original.at(jnt(-1), a).jvm());
+        assertEquals(List.of(a, b, a), original.at(uri("2"), a).jvm());
         assertEquals(List.of(b), changed.at(jnt(1), noobj()).jvm());
         assertSame(noobj(), changed.zero());
         assertEquals(0, noobj().count());

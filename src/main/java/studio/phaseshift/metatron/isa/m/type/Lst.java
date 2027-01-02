@@ -922,17 +922,17 @@ public interface Lst extends PolyStruct<Lst, List<Obj>> {
                 Stream<Obj> result;
                 // LOG.info("step: %s", step);
                 if (step.equals(Singleton.WILD_ONE.toString()) || step.equals(ALL.toString())) {
-                    result = rels ? (Stream) alst.indexedStream() : alst.elements();
+                    result = rels ? (Stream) alst.indexedStream() : doAuto ? alst.elements() :
+                            alst.jvm().stream().map(e -> null == e ? noobj() : e.c(c -> c.mult(alst.c())));
                 } else {
                     if (!CommonUtil.isInt(step))
                         return (OBJ) noobj();
                     //throw MTronException.of("path segment is not an int: %s", step);
-                    final Int k = jnt(Long.parseLong(step));
-                    if (alst.jvm().size() <= k.intValue().intValue())
-                        return (OBJ) noobj();
-                    result = rels ? Stream.of(rel(uri(step),
-                            autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto))) :
-                            Stream.of(autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto));
+                    final long position = Long.parseLong(step);
+                    final long index = position < 0 ? alst.count() + position : position;
+                    if (index < 0 || index >= alst.count()) return (OBJ) noobj();
+                    final Obj member = autoToggle(alst, alst.jvm().get((int) index), doAuto);
+                    result = Stream.of(rels ? rel(uri(step), member) : member);
                 }
                 if (key.uriValue().segmentLength() == 1) {
                     return (OBJ) objs(result.filter(x -> !x.isNoObj()).map(x -> x.c(c -> c.mult(cKey))));

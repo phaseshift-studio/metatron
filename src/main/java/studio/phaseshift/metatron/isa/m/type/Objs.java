@@ -103,7 +103,7 @@ public interface Objs extends Obj {
 
     @Override
     default <O extends Obj> Stream<O> elements() {
-        return this.stream().flatMap(Obj::elements);
+        return (Stream<O>) this.stream().flatMap(Obj::structureElements);
     }
 
     default Objs zero() {

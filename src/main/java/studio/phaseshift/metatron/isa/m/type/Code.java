@@ -73,12 +73,25 @@ public interface Code extends PolyProcess<Code, List<Inst>> {
 
     @Override
     default Code at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-        final Lst updated = lst(new ArrayList<>(this.jvm())).at(key, value);
-        if (!updated.jvm().stream().allMatch(Obj::isObjInst))
-            throw MTronException.of("code requires an instruction at each index: %s", key);
-        return (Code) operation.apply(this, updated.jvm());
+        final long position;
+        if (key.isInt()) position = key.intValue();
+        else if (key.isUri() && !key.uriValue().hasLocation() && key.uriValue().segmentLength() == 1) {
+            try {
+                position = Long.parseLong(key.uriValue().segments().getFirst());
+            } catch (final NumberFormatException e) {
+                throw MTronException.of("invalid code index: %s", key);
+            }
+        } else throw MTronException.of("invalid code index: %s", key);
+        final long index = position < 0 ? this.count() + position : position;
+        if (index >= this.count() && value.isNoObj()) return this;
+        if (index < 0 || index > this.count()) throw MTronException.of("code index out of bounds: %s", key);
+        if (!value.isNoObj() && !value.isInst()) throw MTronException.of("expected an instruction at index %s", key);
+        final List<Inst> updated = new ArrayList<>(this.jvm());
+        if (value.isNoObj()) updated.remove((int) index);
+        else if (index == this.count()) updated.add(value.asInst());
+        else updated.set((int) index, value.asInst());
+        return (Code) operation.apply(this, updated);
     }
-
 
     // Code with coefficient {0}: noobj typed as a Code, for a method that answers a Code or nothing.
     Code CODE_NOOBJ = new MCode(List.of(), CODE_TID.zero(), null);

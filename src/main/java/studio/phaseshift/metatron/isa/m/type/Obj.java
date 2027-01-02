@@ -220,6 +220,11 @@ public interface Obj
         return this.isNoObj() ? Stream.empty() : Stream.of(this);
     }
 
+    /** Expand a data structure while keeping a call in a slot as one value. */
+    default Stream<Obj> structureElements() {
+        return this.isPolyProcess() ? this.stream() : this.elements();
+    }
+
     default <O extends Obj> Stream<O> elements() {
         return (Stream) this.stream();
     }
@@ -2230,7 +2235,7 @@ public interface Obj
                                                        .desc("a merging function: combines the arg objs with the lhs objs (sugar'd >-)")
                                                        .body((lhs, inst) -> {
                                                            final Obj collected = inst.arg(0).isNoObj() ? Poly.Helper.factor(lhs) : null;
-                                                           return null != collected ? collected : objs(Stream.concat(inst.args().elements(), lhs.elements()));
+                                                           return null != collected ? collected : objs(Stream.concat(inst.args().elements(), lhs.structureElements()));
                                                        }).create(),
                                                InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
                                                        .rng(A.maybeSome(), "the merged objs")
