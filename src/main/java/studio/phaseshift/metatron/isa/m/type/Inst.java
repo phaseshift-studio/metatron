@@ -2238,11 +2238,11 @@ public interface Inst extends Call {
 
         /**
          * THE DECLARED TYPE A NAME NAMES WHERE A SCOPE IS (review, 2026-12-30), as a scope reads a name: of the homes
-         * memory's names give it ({@link Memory#redirects}), those in a namespace that encloses the scope (a home's path
+         * machine's names give it ({@link InstSet#redirects}), those in a namespace that encloses the scope (a home's path
          * but its name is a prefix of the scope's path), the deepest, so knows at a /tp3/modern/person/prop is
          * /tp3/modern/knows, at a /tp3/grateful/song/prop no type, as /tp3/modern does not enclose it, and str at a
-         * /tp3/modern/person/prop none, as /m does not. A name written in full is its own home, where memory's names hold
-         * it, so a data address names no type and is never read. Null where no declared type is found.
+         * /tp3/modern/person/prop none, as /m does not. A name written in full is its own home, where the machine's names
+         * hold it, so a data address names no type and is never read. Null where no declared type is found.
          *
          * @param name  a type's name, short ({@code knows}) or in full ({@code /tp3/modern/knows})
          * @param scope the type id the name is read where, its namespaces enclosing it
@@ -2250,12 +2250,12 @@ public interface Inst extends Call {
          */
         public static fURI namedType(final fURI name, final fURI scope) {
             final fURI written = name.one().basePath();
-            final Memory memory = Machine.current().memory();
-            // a home memory names is written by its short name, so one written in full that is no home is its own
-            fURI home = written.isAbsolute() && !memory.redirect(written, false).basePath().equals(written) ? written : null;
+            final InstSet names = Machine.current().instset();
+            // a home the machine names is written by its short name, so one written in full that is no home is its own
+            fURI home = written.isAbsolute() && !names.small(written).basePath().equals(written) ? written : null;
             final List<String> at = scope.path();
             int depth = -1;
-            for (final fURI candidate : written.isAbsolute() ? Set.<fURI>of() : memory.redirects(written)) {
+            for (final fURI candidate : written.isAbsolute() ? List.<fURI>of() : names.redirects(written)) {
                 final List<String> namespace = candidate.path().subList(0, Math.max(0, candidate.path().size() - 1));
                 if (namespace.size() > depth && namespace.size() <= at.size()
                         && at.subList(0, namespace.size()).equals(namespace)) {

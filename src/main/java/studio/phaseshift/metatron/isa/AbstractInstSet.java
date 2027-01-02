@@ -152,8 +152,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * <p>
      * A Java field, with the rec's {@code prefix} entry as its MIRROR, written on every change so
      * {@code *<::instset/prefix>} answers the relation the resolver actually uses. The mirror is a write, never the
-     * source: the read path consults this map, exactly as memory's redirect tables are consulted rather than their
-     * (absent) recs.
+     * source: the read path consults this map, exactly as the short names' table is consulted rather than its
+     * projection at {@code *<::instset/redirect>}.
      */
     protected final ObjectMap<fURI, fURI> PREFIX_TABLE = new ObjectMap<>();
 
@@ -210,7 +210,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * THE MAPPING IS THE EFFECTIVE TABLE'S: the same parental traversal the network's names use, so a frame that binds
      * nothing still resolves the root's shorthand and its own row shadows it. The PREFIX supplies the ROOT; the
      * short name is then PLACED inside that vocabulary, because {@code cos} lives at {@code /m/math/inst/cos}, not
-     * {@code /m/math/cos}, and only memory's redirect table knows where. The mapping and the placement are the two
+     * {@code /m/math/cos}, and only the machine's short names know where ({@link InstSet#redirects}). The mapping and the placement are the two
      * phases of the one resolver ({@link Component.Prefix.Helper#align(Machine, fURI)}).
      * <p>
      * The table value supplies only the root (or the placed home): the COEFFICIENT, POLY and QUERY are the caller's
@@ -224,11 +224,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         if (!prefix.isUri()) return readableVID;
         final fURI prefixed = prefix.uriValue();
         final fURI suffix = readableVID.scheme(null);
-        // THE REDIRECT TABLE IS MEMORY'S, and this is a question for it rather than a copy of it: the winner
-        // redirect() would return answers "where does this name live", which is the wrong question when the asker
-        // already knows the root it must live under.
+        // THE SHORT NAMES ARE THE MACHINE'S (::instset/redirect), and this is a question for them rather than a copy
+        // of them: the winner big() would return answers "where does this name live", which is the wrong question when
+        // the asker already knows the root it must live under.
         final Machine current = Machine.current();
-        final Set<fURI> routes = null == current ? Set.of() : current.memory().redirects(suffix);
+        final List<fURI> routes = null == current ? List.of() : current.instset().redirects(suffix);
         final Optional<fURI> target =
                 routes.stream().filter(r -> r.hasPrefix(prefixed.toString())).findFirst();
         return Component.Prefix.Helper.substitute(
@@ -446,7 +446,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     private void registerDeclarationName(final fURI address, final int depth, final boolean keepDeclarations) {
         if (!keepDeclarations || !address.isAbsolute() || address.test(this.pattern()))
-            Machine.current().memory().registerPrefix(address, null, depth);
+            Machine.current().instset().registerPrefix(address, null, depth);
     }
 
     /**
@@ -556,20 +556,20 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                 .filter(t -> t.vid() != null)
                 .filter(t -> t.vid().test(this.pattern()))
                 .forEach(t ->
-                                 Machine.current().memory().unregisterPrefix(t.vid(), null, typeDepth(t.vid(), vids)));
+                                 Machine.current().instset().unregisterPrefix(t.vid(), null, typeDepth(t.vid(), vids)));
         this.consts().stream()
                 .filter(c -> c.vid() != null)
                 .filter(c -> c.vid().test(this.pattern()))
                 .forEach(c ->
-                                 Machine.current().memory().unregisterRedirect(f(c.vid().name()), c.vid()));
+                                 Machine.current().instset().unregisterRedirect(f(c.vid().name()), c.vid()));
         this.insts().stream()
                 .filter(i -> i.tid().test(this.pattern()))
                 .forEach(i ->
-                                 Machine.current().memory().unregisterRedirect(f(i.tid().name()), i.tid()));
+                                 Machine.current().instset().unregisterRedirect(f(i.tid().name()), i.tid()));
         this.rewrites().stream()
                 .filter(r -> r.tid().test(this.pattern()))
                 .forEach(r ->
-                                 Machine.current().memory().unregisterRedirect(f(r.tid().name()), r.tid()));
+                                 Machine.current().instset().unregisterRedirect(f(r.tid().name()), r.tid()));
         super.close();
     }
 
@@ -741,7 +741,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         .anyMatch(rewrite -> rewrite.tid().equals(inst.tid()))) {
                     REWRITE_TABLE.put(inst.tid(), inst);
                 } else {
-                    Machine.current().memory().registerRedirect(f(vid.name()), vid);
+                    Machine.current().instset().registerRedirect(f(vid.name()), vid);
                     this.addInstruction(inst);
                 }
             } else if (obj.isType()) {

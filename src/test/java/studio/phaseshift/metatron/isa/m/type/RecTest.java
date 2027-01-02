@@ -1246,7 +1246,7 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every home in {@code *<::mem/redirect>} is an absolute path, one
+     * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every home in {@code *<::instset/redirect>} is an absolute path, one
      * letter, and every name one segment, {@code uri:c} with its scheme among them, so the table's converse lists them
      * (the lookups through it are mInstSetTest#testShift's rows). Many homes are prefixes of others ({@code /m/inst} of
      * {@code /m/inst/plus}), and the table joined to its converse is still its own converse, since the join meets a
@@ -1254,7 +1254,7 @@ public class RecTest extends AbstractObjTest {
      */
     @Test
     public void testTheNameTableConverse() {
-        final Rec table = Machine.parse("*<::mem/redirect>").apply(noobj()).asRec();
+        final Rec table = Machine.parse("*<::instset/redirect>").apply(noobj()).asRec();
         final Rec names = table.mult(Rec.Helper.conv(table));
         checkEquality(LOG, ObjmtronSerializer.parse("[</m/inst/uri:c>=><uri:c>]"), names.<Obj>at(uri("uri:c")), true);
         checkEquality(LOG, names, Rec.Helper.conv(names), true);

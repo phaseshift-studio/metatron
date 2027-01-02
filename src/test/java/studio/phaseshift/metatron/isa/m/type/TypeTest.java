@@ -206,7 +206,7 @@ public class TypeTest extends AbstractMetatronTest {
             Machine.Helper.evalAt(receiver, () -> {
                 // The sender registered the local instruction names. The wire declares qualified names.
                 Machine.write(f("/inline/positive"), noobj());
-                receiver.memory().registerRedirect(f("successor"), f("/other/inst/successor"));
+                receiver.instset().registerRedirect(f("successor"), f("/other/inst/successor"));
                 checkCodeParseApply(LOG, wire + ".import(_,inline)", "noobj");
                 checkCodeParseApply(LOG, "inline:positive::2.inline:successor()", "inline:positive::6");
                 return noobj();

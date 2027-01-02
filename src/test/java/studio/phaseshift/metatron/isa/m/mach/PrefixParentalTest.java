@@ -26,7 +26,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 /**
  * ONE CONTRACT, EVERY PREFIXED COMPONENT. {@link AbstractMetatronTest#testParentalChildPrefix(Component)} is
  * the boundary matrix for the parental prefix algorithm: inheritance through the view (never a copy), shadowing, giving
- * the shadow back, per-level membership. A component joins this file with one line.
+ * the shadow back, per-level membership. A component joins this file with one line. The short names are the instruction
+ * set's second table, whose levels RedirectTableTest holds to the same rules.
  */
 public class PrefixParentalTest extends AbstractMetatronTest {
 
@@ -38,10 +39,5 @@ public class PrefixParentalTest extends AbstractMetatronTest {
     @Test
     void theInstSetHonoursTheParentalPrefixContract() {
         AbstractMetatronTest.testParentalChildPrefix(Machine.current().instset());
-    }
-
-    @Test
-    void theMemoryHonoursTheParentalPrefixContract() {
-        AbstractMetatronTest.testParentalChildPrefix(Machine.current().memory());
     }
 }

@@ -451,16 +451,24 @@ public final class Tokens {
     public static final String PREFIX = "prefix";
 
     /**
-     * the NAME INDEX — {@code <short name> => <the paths it denotes>}, the table {@code fURI.big()/small()} read.
-     * Distinct from {@link #ROUTE}, which is a space's path→handler routing: this is a name→address index.
+     * the NAME INDEX — {@code <short name> => <the paths it denotes>}, the table {@code fURI.big()/small()} read, at
+     * {@code ::instset/redirect}. Distinct from {@link #ROUTE}, which is a space's path→handler routing: this is a
+     * name→address index.
      */
     public static final String REDIRECT = "redirect";
 
     /**
-     * the name index's VERSION COUNTER, answered beside it by a machine with no parent ({@code ::mem/redirect_version}):
-     * every write to the table moves it, so a reader holding a copy of the table compares it to know the copy is stale
+     * the name index's VERSION COUNTER, answered beside it ({@code ::instset/redirect_version}): every write to the names
+     * a machine resolves moves it, so a reader holding a copy of the table compares it to know the copy is stale
      */
     public static final String REDIRECT_VERSION = "redirect_version";
+
+    /**
+     * the vocabularies a short name of several homes prefers, in order ({@code ::instset/precedence}): instruction-set
+     * URIs, so a name resolves to its home under the first of them that holds one (Marko, 2027-01-01: "the precedence is
+     * at the instset URI level")
+     */
+    public static final String PRECEDENCE = "precedence";
 
     public static final String USER_HOME = "user.home";
     public static final String PREPEND = "prepend";

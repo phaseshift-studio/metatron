@@ -1053,7 +1053,7 @@ public final class QCollection {
             if (inst.dom().isCode()) {
                 REWRITE_TABLE.put(inst.tid(), obj.asRec());
             } else {
-                Machine.current().memory().registerRedirect(f(vid.name()), vid);
+                Machine.current().instset().registerRedirect(f(vid.name()), vid);
                 INST_TABLE
                         .computeIfAbsent(inst.tid().basePath(), k -> Collections.synchronizedSet(new LinkedHashSet<>()))
                         .add(obj.asRec());

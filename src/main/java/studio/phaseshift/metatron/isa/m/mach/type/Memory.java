@@ -28,13 +28,11 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.Uri;
-import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -74,7 +72,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public interface Memory extends Space, Component, Component.Prefix, Closeable {
+public interface Memory extends Space, Component, Closeable {
 
     /**
      * A Memory claims EVERYTHING it presents: its jurisdiction is the world of spaces it facades, so its pattern is
@@ -102,109 +100,13 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         return Map.of();
     }
 
-    fURI redirect(final fURI vid, final boolean big);
-
-    void registerRedirect(final fURI small, final fURI big);
-
-    void unregisterRedirect(final fURI small, final fURI big);
-
     /**
-     * NAME A URI BY ITS LAST SEGMENTS (Marko, 2026-12-27: "register a prefix using 3 parameters: the full uri to prefix,
-     * the prefix value, the 'negative depth' at which the prefix value is applied"): the short name is the uri's last
-     * {@code depth} segments, after the prefix value when there is one, so {@code /tp3/modern/person/prop} at depth 2
-     * is {@code person/prop}, and {@code tp3:person/prop} with the prefix value {@code tp3}.
-     */
-    default void registerPrefix(final fURI big, final String prefix, final int depth) {
-        this.registerRedirect(shortName(big, prefix, depth), big);
-    }
-
-    /** Unname a uri named by {@link #registerPrefix(fURI, String, int)}. */
-    default void unregisterPrefix(final fURI big, final String prefix, final int depth) {
-        this.unregisterRedirect(shortName(big, prefix, depth), big);
-    }
-
-    /**
-     * THIS LEVEL's short-name rows, {@code <name> => <path>}: the preferred home of each name, the same winner
-     * {@link #redirect(fURI, boolean)} prefers. The resolver's table stays the implementation's; this is the prefix
-     * contract's view of it, so {@link Component.Prefix.Helper} builds the parental view over a memory exactly as it
-     * does over a network's authorities or an ISA's scheme aliases.
+     * MEMORY NEVER RENAMES AN ADDRESS: a short name is the machine's vocabulary's to place (Marko, 2027-01-01: the names
+     * are {@code ::instset/redirect}, {@code InstSet#big}), so the address a memory is handed is the one it routes.
      */
     @Override
-    Rec prefixes();
-
-    /**
-     * THE LEVEL ABOVE this memory (the union's enclosing level), or null at the root.
-     */
-    @Override
-    default Component.Prefix previousLevel() {
-        return this.previous();
-    }
-
-    @Override
-    default Component.Prefix on(final Machine machine) {
-        return machine.memory();
-    }
-
-    /**
-     * DECLARE a short name HERE — the prefix contract's written form of {@link #registerRedirect(fURI, fURI)}. A name may
-     * denote several paths; the redirects table keeps them all and the prefix view names the preferred one.
-     */
-    @Override
-    default Obj registerPrefix(final fURI name, final fURI value) {
-        // A REDIRECT'S HOME IS A PATH: a relative value names nothing outside this very level, so it is not a row
-        if (value.isRelative())
-            return noobj();
-        this.registerRedirect(name, value);
-        return uri(value);
-    }
-
-    /**
-     * WITHDRAW this level's row for {@code name} — the binding the prefix view reports, never a parent's.
-     */
-    @Override
-    default Obj unregisterPrefix(final fURI name) {
-        final Obj held = this.prefixes().at(name);
-        if (held.isNoObj())
-            return noobj();
-        this.unregisterRedirect(name, held.uriValue());
-        return held;
-    }
-
-    /**
-     * RESOLVE a short name to its home path ({@code cos} to {@code /m/inst/cos}); a written form memory does not name is
-     * answered unchanged, so a caller may align unconditionally.
-     */
-    @Override
-    default fURI alignPrefix(final fURI id) {
-        return this.redirect(id.one(), true);
-    }
-
-    /**
-     * THE CANDIDATE PATHS a short name may denote, in the order {@link #redirect} prefers them — the whole set the
-     * winner is chosen from.
-     * <p>
-     * A prefix resolver knows the ROOT its name must resolve under ({@code math:cos} must stay under {@code /m/math}), so
-     * "which of these home names lives there" is the question it asks; {@code redirect}'s winner is the wrong answer
-     * to that question, because the winner may belong to another vocabulary entirely.
-     *
-     * @param small the short name as written
-     * @return the full paths that name may denote; empty when it denotes none
-     */
-    default Set<fURI> redirects(final fURI small) {
-        return Set.of();
-    }
-
-    /**
-     * REWRITE A NAME — the deliberate, slow write behind the exposed name index. Everything that resolves a short name
-     * reads this table, so a rewrite changes what the name MEANS for every reader: it prunes the name's old reverse
-     * rows, remaps it, and bumps the table version so the projection follows. Callers should expect to feel it.
-     *
-     * @param name the short name to retarget
-     * @param path its new home ({@code null} to unbind the name)
-     * @return the exposed index, after the swap
-     */
-    default Obj redirect(final fURI name, final fURI path) {
-        throw MTronException.of("%s does not expose a rewritable name index", this.vid());
+    default fURI redirect(final fURI vid, final boolean big) {
+        return vid;
     }
 
     /**
@@ -525,16 +427,6 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
             else if (value.isRec())
                 collectSpaces(value.asRec(), spaces);
         });
-    }
-
-    /**
-     * The short name {@link #registerPrefix(fURI, String, int)} registers: the uri's last {@code depth} segments, all
-     * of them where it has fewer, after {@code prefix:} when a prefix value is given.
-     */
-    static fURI shortName(final fURI big, final String prefix, final int depth) {
-        final List<String> segments = big.segments();
-        final String name = String.join("/", segments.subList(Math.max(0, segments.size() - depth), segments.size()));
-        return f(null == prefix || prefix.isEmpty() ? name : prefix + ":" + name);
     }
 
     static <SPACE extends Space> SPACE mostSpecific(final Rec spaces, final fURI vid) {

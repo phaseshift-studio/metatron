@@ -52,7 +52,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   as its language alone): its json, and the text the console prints for it.</li>
  *   <li>written.csv: what the machine writes in x-mtron but does not read back as it, which the page writes as the
  *   machine does.</li>
- *   <li>redirect.csv: the machine's names the rows are written with (its ::mem/redirect), both ways; homes.csv: a
+ *   <li>redirect.csv: the machine's names the rows are written with (its ::instset/redirect), both ways; homes.csv: a
  *   name with several homes, and the one it is read as.</li>
  * </ul>
  */
@@ -104,10 +104,10 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
     @CsvFileSource(resources = "/lossless_json/redirect.csv", delimiter = '%')
     void testTheRowsAreNamedAsTheMachineNamesThem(final String name, final String home) {
         final fURI path = f(home.trim());
-        final Obj homes = Machine.read(f("::mem/redirect")).asRec().at(uri(name.trim()));
-        assertEquals(List.of(path), homes.stream().map(Obj::uriValue).filter(path::equals).toList(),
+        final Obj homes = Machine.read(f("::instset/redirect")).asRec().at(uri(name.trim()));
+        assertEquals(List.of(path), homes(homes).stream().filter(path::equals).toList(),
                 name.trim() + " is one of the names the machine writes " + path + " by: " + homes);
-        assertEquals(f(name.trim()), Machine.current().memory().redirect(path, false),
+        assertEquals(f(name.trim()), Machine.current().instset().small(path),
                 "the name the machine writes " + path + " by");
     }
 
@@ -115,9 +115,14 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
     @CsvFileSource(resources = "/lossless_json/homes.csv", delimiter = '%')
     void testANameWithSeveralHomesIsReadAsOne(final String name, final String home, final String homes) {
         assertEquals(List.of(homes.trim().split("\\s+")),
-                Machine.read(f("::mem/redirect")).asRec().at(uri(name.trim())).stream().map(Obj::uriValue).map(fURI::toString).toList(),
+                homes(Machine.read(f("::instset/redirect")).asRec().at(uri(name.trim()))).stream().map(fURI::toString).toList(),
                 "the homes the machine's table holds for " + name.trim() + ", in its order");
-        assertEquals(f(home.trim()), Machine.current().memory().redirect(f(name.trim()), true),
+        assertEquals(f(home.trim()), Machine.current().instset().big(f(name.trim())),
                 "the home the machine reads " + name.trim() + " as");
+    }
+
+    /** a name's row, its home or the stream of its homes, as the homes in the order it lists them */
+    private static List<fURI> homes(final Obj row) {
+        return row.stream().map(Obj::uriValue).toList();
     }
 }

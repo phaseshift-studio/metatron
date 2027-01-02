@@ -442,15 +442,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final fURI temp = aligned.hasPoly() ?
                 aligned.poly(aligned.poly().stream().map(p -> Singleton.f(p).big()).map(fURI::toString).toList()) :
                 aligned;
-        return machine.memory().redirect(temp, true);
+        return machine.instset().big(temp);
     }
 
     default fURI small() {
         if (!Machine.loaded()) return this;
         final fURI temp = this.hasPoly() ? this.poly(
-                this.poly().stream().map(p -> Machine.current().memory().redirect(Singleton.f(p), false))
+                this.poly().stream().map(p -> Machine.current().instset().small(Singleton.f(p)))
                         .map(fURI::toString).toList()) : this;
-        return Machine.current().memory().redirect(temp, false);
+        return Machine.current().instset().small(temp);
     }
 
     default boolean isEmpty() {

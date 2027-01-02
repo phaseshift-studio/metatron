@@ -213,7 +213,7 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
     @Override
     public ByteBuffer writeType(final Type type) {
         if (!type.insts().isEmpty()) return ObjmtronSerializer.declarationBytes(type);
-        final fURI name = Machine.loaded() ? Machine.current().memory().redirect(type.tid(), false) : type.tid();
+        final fURI name = Machine.loaded() ? Machine.current().instset().small(type.tid()) : type.tid();
         String typeString = ObjmtronSerializer.typeName(name) + "::T";
         if (type.hasPredicate())
             typeString += ("[" + type.predicate() + "]");

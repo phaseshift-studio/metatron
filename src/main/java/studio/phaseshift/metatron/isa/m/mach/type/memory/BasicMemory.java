@@ -33,27 +33,23 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MEMORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * BasicMemory — one level of a machine's memory: its own relative bindings, the spaces it holds,
- * and the namespace's short-name route table (prefix alignment belongs to the instruction set).
+ * BasicMemory — one level of a machine's memory: its own relative bindings and the spaces it holds (the short names
+ * and the prefixes are the instruction set's).
  * <p>
- * It is a {@link MRec} and holds <b>no state in Java fields</b> apart from the namespace tables, for the
+ * It is a {@link MRec} and holds <b>no state in Java fields</b> apart from its indexes, for the
  * same reason {@link BasicMachine} does not: everything has to be reachable from mtron. The relative
  * bindings <em>are</em> this rec, and the absolute index is the {@code space} entry inside it — so
  * {@code >>space} reaches the index from the language, and no part of memory hides behind an accessor the
@@ -65,53 +61,8 @@ public class BasicMemory extends Component.Base implements Memory {
 
     private final GraphittyLogger LOG = Graphitty.log(this);
 
-    // ======================== the name index ========================
-    /**
-     * THE TABLE behind {@code big()}: {@code short name => the paths it denotes}, in RAW fURI keys.
-     * <p>
-     * Raw, because {@code big()} is asked from inside {@link studio.phaseshift.metatron.isa.m.type.impl.MObj}'s
-     * constructor ({@code tid.big()}): a table keyed by {@code Obj} builds an {@code MUri} to look itself up, that
-     * constructor asks {@code big()} again, and the lookup overflows the stack in the structure of a recursion. Neither
-     * this table nor the reverse below may construct an {@code Obj}.
-     */
-    private final ObjectMap<fURI, Set<fURI>> smallToBigRoutes;
-
-    /**
-     * THE REVERSE, raw as well: {@code path => the short name it is written by} — what {@code small()} answers.
-     */
-    private final ObjectMap<fURI, fURI> bigToSmallRoutes;
-
-    /**
-     * the vocabulary a short name is preferred from when it denotes several paths ({@code /m}): the primary
-     * vocabulary wins, then the shortest path
-     */
-    private final fURI primary = M_ISA_TID;
-
-    /**
-     * THE PROJECTION — never the resolver's source. {@code *<::mem/redirect>} is how the language reads the table,
-     * so the {@code Obj}-keyed rows exist only for that cold read: the rec is built on the first dereference (with NO
-     * vid — a vid-bearing rec is saved back to the address it names, and memory's rows live in the machine's rec) and
-     * the hot path reads the raw maps above.
-     */
-    private volatile NameIndexRec index = null;
-
-    /**
-     * THE TABLE'S VERSION COUNTER, bumped by every registration: the projection rebuilds when it changes and does
-     * nothing on a read that would see the same rows. A machine with no parent answers it at
-     * {@code ::mem/redirect_version}, as it answers the table, so a reader holding a copy of the table (the portal's
-     * names) knows when the copy is stale; no machine takes a write there (MachineSpace refuses it).
-     */
-    private final AtomicLong redirectVersion = new AtomicLong();
-
     // the keys at() answers without a row, read on every call: constants, so a read builds no uri to compare against
     private static final Obj SPACE_KEY = uri(SPACE);
-    private static final Obj REDIRECT_KEY = uri(REDIRECT);
-    private static final Obj REDIRECT_VERSION_KEY = uri(REDIRECT_VERSION);
-
-    /**
-     * a rewrite is serialized: it changes what every reader of the table resolves
-     */
-    private final Object redirectWrite = new Object();
 
     /**
      * The absolute index — one stable rec for the lifetime of this memory. It is a Java field, never re-derived
@@ -176,26 +127,8 @@ public class BasicMemory extends Component.Base implements Memory {
      */
     public BasicMemory(final Map<Obj, Obj> jvm, final fURI vid) {
         super(jvm, MACH_MEMORY_TID, vid);
-        this.smallToBigRoutes = new ObjectMap<>();
-        this.bigToSmallRoutes = new ObjectMap<>();
         // The space index is reflected into the bindings (`>>space` reads it), so register it once here.
         this.jvm().put(uri(SPACE), this.spaces);
-    }
-
-    /**
-     * THE PROJECTION, built on first dereference: {@code *<::mem/redirect>} is a cold read of a hot table, so the
-     * rec that exposes it is not constructed until something asks for it (see {@link NameIndexRec}).
-     */
-    private NameIndexRec index() {
-        NameIndexRec lazy = this.index;
-        if (null == lazy) {
-            synchronized (this) {
-                lazy = this.index;
-                if (null == lazy)
-                    this.index = lazy = new NameIndexRec(this.smallToBigRoutes, this.redirectVersion::get);
-            }
-        }
-        return lazy;
     }
 
     // ======================== hot slot read ========================
@@ -209,14 +142,6 @@ public class BasicMemory extends Component.Base implements Memory {
     public <OBJ extends Obj> OBJ at(final Obj key) {
         if (key.equals(SPACE_KEY))
             return (OBJ) this.jvm().getOrDefault(SPACE_KEY, noobj());
-        // THE PROJECTION ANSWERS AT ITS ADDRESS WITHOUT BEING A ROW: nothing was written into this rec at construction,
-        // so reading ::mem/redirect is what mints the index -- cold, and only then.
-        if (key.equals(REDIRECT_KEY))
-            return (OBJ) this.index();
-        // ... AND SO DOES ITS VERSION COUNTER: a name re-pointed, or given a second home, leaves the table as many names
-        // as it had, and moves the version
-        if (key.equals(REDIRECT_VERSION_KEY))
-            return (OBJ) jnt(this.redirectVersion.get());
         return super.at(key);
     }
 
@@ -386,157 +311,6 @@ public class BasicMemory extends Component.Base implements Memory {
     public boolean hasSpaceFor(final fURI vid) {
         return Memory.spaces(this.spaces()).stream().anyMatch(s -> vid.test(s.pattern()))
                 || this.libraries().stream().anyMatch(s -> vid.test(s.pattern()));
-    }
-
-    // ======================== the namespace: short names + prefixes ========================
-
-    @Override
-    public void unregisterRedirect(final fURI small, final fURI big) {
-        if (big.isRelative())
-            return;
-        this.smallToBigRoutes.computeRaw(small, (k, v) -> {
-            if (null != v) {
-                v.removeIf(x -> x.equals(big.basePath()));
-                if (v.isEmpty())
-                    return null;
-                return v;
-            }
-            return null;
-        });
-        this.bigToSmallRoutes.remove(uri(big));
-        this.redirectVersion.incrementAndGet();
-    }
-
-    @Override
-    public void registerRedirect(final fURI small, final fURI big) {
-        if (big.isRelative())
-            return;
-        this.smallToBigRoutes.computeRaw(small, (k, v) -> {
-            if (null == v) {
-                // ORDERED SHORTEST-FIRST, DISTINCT BY PATH. The comparator must not stop at pathLength: a TreeSet
-                // treats compare==0 as "already present", so a length-only comparator silently DROPS every same-length
-                // route for the name -- which route survived depended on registration order, and the contains() guard
-                // below (same comparator) suppressed even the warning. The toString tiebreak keeps shortest-first
-                // iteration (redirect() prefers the primary prefix, then the first = shortest) while letting
-                // same-length routes coexist, loudly.
-                final Set<fURI> set = Collections.synchronizedSet(new TreeSet<>(
-                        Comparator.comparingInt(fURI::pathLength).thenComparing(fURI::toString)));
-                set.add(big.basePath());
-                return set;
-            } else {
-                if (!v.contains(big.basePath()) && !this.hasRegisteredPrefix(big) && v.stream().noneMatch(this::hasRegisteredPrefix))
-                    LOG.warn("multiple redirects for {{b}}%s{{X}}: {{b}}%s {{g}}+ {{b}}%s{{X}} (consider prefixing import)",
-                            small, big, v.toString().replace("[", "").replaceAll("]", ""));
-                v.add(big.basePath());
-                return v;
-            }
-        });
-        this.bigToSmallRoutes.putRaw(big, small);
-        this.redirectVersion.incrementAndGet();
-    }
-
-    /**
-     * WHETHER A BOUND PREFIX already denotes an ancestor of {@code target} — the case in which a name gaining a second
-     * home is the import's business rather than a collision worth reporting.
-     */
-    private boolean hasRegisteredPrefix(final fURI target) {
-        final Machine machine = Machine.current();
-        return null != machine && machine.instset().hasPrefixFor(target);
-    }
-
-    @Override
-    public fURI redirect(final fURI furi, final boolean external) {
-        if (!furi.hasPoly() && furi.isGeneric())
-            return furi;
-        fURI temp;
-        if (external) {
-            // NO ROUTE MEANS THE WRITTEN FORM STANDS: the default is the written form itself, so every address the table does
-            // not name (an absolute path, a wildcard, a relative one) answers as written. This is also what keeps the
-            // resolver off the spaces: a space's redirect reads its route table, that rec read builds a uri, and a
-            // uri asks big() for its home -- which is this line again.
-            final Set<fURI> set = this.smallToBigRoutes.getOrDefaultRaw(furi.basePath(), Set.of(furi));
-            if (set.isEmpty())
-                temp = this.getSpaceFor(furi).redirect(furi, true);
-            else if (set.size() > 1) {
-                // A NAME MAY DENOTE SEVERAL PATHS (`stdout` lives in /sys/io and /m/sys/inst): the primary
-                // vocabulary's home wins, then the shortest -- the set is kept shortest-first
-                final Optional<fURI> preferred = set.stream().filter(b -> b.hasPrefix(this.primary.toString())).findFirst();
-                temp = preferred.orElse(set.iterator().next());
-            } else
-                temp = set.iterator().next();
-        } else {
-            temp = this.bigToSmallRoutes.getOrDefaultRaw(furi.basePath(), furi);
-        }
-        temp = furi.hasPoly() ? temp.poly(furi.poly().stream().map(x -> this.redirect(f(x), external)).map(fURI::toString).toList()) : temp;
-        // the route was looked up by basePath, so every lesser it erased goes back on: coefficient, query and span
-        temp = temp.p(furi.p()).q(furi.qMap()).s(furi.s());
-        temp = furi.hasDom() ? temp.dom(this.redirect(furi.dom(), external)) : temp;
-        temp = furi.hasRng() ? temp.rng(this.redirect(furi.rng(), external)) : temp;
-        return temp;
-    }
-
-    @Override
-    public Rec prefixes() {
-        final Map<Obj, Obj> rows = new LinkedHashMap<>();
-        this.smallToBigRoutes.rawMap().forEach((name, homes) -> {
-            synchronized (homes) {
-                if (homes.isEmpty())
-                    return;
-                final fURI home = homes.stream().filter(b -> b.hasPrefix(this.primary.toString()))
-                        .findFirst().orElse(homes.iterator().next());
-                rows.put(uri(name), uri(home));
-            }
-        });
-        return rec(rows);
-    }
-
-    /**
-     * THE CANDIDATE PATHS a short name may denote — the set {@link #redirect} picks a winner from. A prefix resolver
-     * already knows the root its name must stay under, so it asks this rather than taking the winner.
-     */
-    @Override
-    public Set<fURI> redirects(final fURI small) {
-        return null == small ? Set.of() : this.smallToBigRoutes.getOrDefaultRaw(small.basePath(), Set.of());
-    }
-
-    /**
-     * THE DELIBERATE REWRITE: one name, one new home, the old reverse rows pruned, the version bumped so the projection
-     * rebuilds. Everything that resolves a short name reads this table, so the write is serialized and visible -- a
-     * rewrite changes what the name means for every reader, which is not something a field assignment should be able
-     * to do quietly.
-     */
-    @Override
-    public Obj redirect(final fURI name, final fURI path) {
-        synchronized (this.redirectWrite) {
-            // PRUNE FIRST: a retargeted name must not leave its previous homes answering small()
-            this.smallToBigRoutes.getOrDefaultRaw(name, Set.of())
-                    .forEach(old -> this.bigToSmallRoutes.remove(uri(old)));
-            this.smallToBigRoutes.computeRaw(name, (k, v) -> null);
-            if (null != path && !path.isRelative())
-                this.registerRedirect(name, path);   // ordered set, reverse row and version bump
-            this.redirectVersion.incrementAndGet();
-        }
-        return this.index();
-    }
-
-    /**
-     * WRITING A ROW IS THE SAME ACT AS THE VERB, so the address is an address and not a second implementation:
-     * {@code <location>mem/redirect/<name> -> <home>} retargets, {@code -> noobj} unbinds.
-     */
-    @Override
-    public Obj write(final fURI vid, final Obj obj) {
-        if (null != vid && !vid.hasScheme() && !vid.hasHost() && vid.segmentLength() >= 2
-                && REDIRECT.equals(vid.retract(1).name())) {
-            // A NAME DENOTES AN ADDRESS. noobj unbinds it; anything else is refused, because the alternative is
-            // reading a typo as a delete -- and a silent delete of a vocabulary name is exactly the kind of quiet
-            // structural damage this table must not be able to suffer.
-            if (!obj.isUri() && !obj.isNoObj())
-                throw studio.phaseshift.metatron.util.MTronException.of(
-                        "the name index maps %s to an address, not to %s (write noobj to unbind)", vid.name(), obj);
-            this.redirect(f(vid.name()), obj.isUri() ? obj.uriValue() : null);
-            return obj;
-        }
-        return Memory.super.write(vid, obj);
     }
 
     public Obj read(final fURI vid) {

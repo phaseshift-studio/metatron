@@ -675,9 +675,9 @@ public interface mInstSetCases {
             "[plus=></m/inst/plus>]<</m                           % noobj",
             "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]<</m/x/plus  % {plus,x}",
             "[plus=></m/inst/plus>]<<{2}</m/inst/plus>            % {2}plus",
-            "*<::mem/redirect>.<</m/inst/plus                     % plus",
-            "*<::mem/redirect>.<</m/inst                          % inst",
-            "*<::mem/redirect>.<</m/inst/uri:c                    % uri:c",
+            "*<::instset/redirect>.<</m/inst/plus                     % plus",
+            "*<::instset/redirect>.<</m/inst                          % inst",
+            "*<::instset/redirect>.<</m/inst/uri:c                    % uri:c",
             // a bare + or # reads every value, and a trailing / the relation of the read, by address as >> reads the
             // converse; a selector's dot segments fold first
             "[a=>1,b=>2]<<+                                       % {a,b}",

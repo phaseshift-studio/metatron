@@ -413,7 +413,7 @@ public final class mcpMetatronBuilder {
                                 // short
                                 // names that are AMBIGUOUS, because those are the ones that bite.
                                 final Obj isaPrefix = Machine.read(f("::instset/prefix"));
-                                final Obj redirect = Machine.read(f("::mem/redirect"));
+                                final Obj redirect = Machine.read(f("::instset/redirect"));
                                 return rec(
                                         uri(MACHINE), rec(uri(VID), uri(machine.vid()), uri(TID), uri(machine.tid())),
                                         uri("spaces"),
@@ -444,13 +444,11 @@ public final class mcpMetatronBuilder {
                                                                 .jvm()
                                                                 .entrySet()
                                                                 .stream()
-                                                                .filter(e ->
-                                                                        e.getValue().stream()
-                                                                                .count()
-                                                                                > 1)
+                                                                // an ambiguous name is a stream of its homes
+                                                                .filter(e -> e.getValue().stream().count() > 1)
                                                                 .map(e -> str(e.getKey()
                                                                         .uriValue()
-                                                                        .name()))
+                                                                        .toString()))
                                                                 .toList()
                                                                 .toArray(Obj[]::new)
                                                                 : new Obj[0])),

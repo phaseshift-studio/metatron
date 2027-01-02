@@ -1,6 +1,6 @@
 /* THE ONE FORMAT (Marko, 2026-12-15): a machine's data is read over one session that answers
    application/x-mtron+json, decoded into the objs the parser builds and named as the machine names them (its
-   ::mem/redirect). A read that wants another format asks the machine for it at the address (?mimeq=). Every read
+   ::instset/redirect). A read that wants another format asks the machine for it at the address (?mimeq=). Every read
    states the tab's place. */
 import { f } from '../sdk/furi.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
@@ -41,8 +41,8 @@ export function framed(instance, expr) {
 
 /* THE MACHINE'S NAMES AS THE PAGE ASKS FOR THEM (src/test/resources/portal/names.csv): the table, and its version,
    which every write to the table moves */
-export const NAMES = deref("::mem/redirect");
-export const NAMES_VERSION = deref("::mem/redirect_version");
+export const NAMES = deref("::instset/redirect");
+export const NAMES_VERSION = deref("::instset/redirect_version");
 
 /* an answer's text as the json it is, or undefined for a text that is no JSON (a refusal, a dropped socket's error):
    JSON.parse never answers undefined, and null is the json of noobj */
@@ -61,7 +61,7 @@ function decoded(text, redirect) {
     return json === undefined ? noobj : fromJSON(json, redirect);
 }
 
-/* THE MACHINE'S NAMES, read once per machine: its *<::mem/redirect> (name => home), as the function that names an id
+/* THE MACHINE'S NAMES, read once per machine: its *<::instset/redirect> (name => home), as the function that names an id
    the way the machine writes it (redirectOf), with the table's version, asked FIRST: a name written between the two
    reads leaves an older version on a newer table, which is read again, never a newer version on an older table. A
    read that fails, or a table the page cannot read, is not kept, so the next one asks again; until then an id is

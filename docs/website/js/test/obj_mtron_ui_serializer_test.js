@@ -26,7 +26,7 @@ import { LANGUAGES, prettyPrint } from '../sdk/obj_mtron_ui_serializer.js';
 import { real } from '../sdk/obj_mtron_serializer.js';
 import { sharedRows } from './shared_rows.js';
 
-/* the machine's names the rows are written with (redirect.csv), as the portal builds them from its *<::mem/redirect> */
+/* the machine's names the rows are written with (redirect.csv), as the portal builds them from its *<::instset/redirect> */
 function machineNames() {
     const names = sharedRows('lossless_json/redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
     return redirectOf(new Rec(new Map(names), f('rec'), null));

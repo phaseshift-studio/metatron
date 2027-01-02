@@ -89,7 +89,7 @@ class FixtureSocket extends EventTarget {
             return;
         }
         /* the machine's names, its version, and, for the mtron tab, its own json of the session's page */
-        if (text === "*<::mem/redirect>") return this.reply(NAMES_JSON);
+        if (text === "*<::instset/redirect>") return this.reply(NAMES_JSON);
         if (text === NAMES_VERSION) return this.reply(VERSION_JSON);
         if (flow === "mtron" && text.endsWith("*</portal/session/123ab/page>")) return this.reply(PAGE_JSON);
         this.replyJson(text.endsWith("*</pages/other>") ? other : "noobj");

@@ -637,7 +637,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final MTronException refused =
                 assertThrows(MTronException.class, () -> Machine.write(f("::instset/space_stray"), jnt(5)));
         assertTrue(
-                refused.getMessage().contains("instset mutation via rewrite, inst, type or const declaration"),
+                refused.getMessage().contains("instset mutation via rewrite, inst, type, const, redirect or precedence declaration"),
                 "an instset mutation outside its declaration tables is refused: " + refused);
         checkEquality(LOG, noobj(), Machine.read(f("::instset/space_stray")), true);
         checkEquality(LOG, noobj(), Machine.read(f("space_stray")), true);

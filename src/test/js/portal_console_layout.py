@@ -87,7 +87,7 @@ class FixtureSocket extends EventTarget {
         if (text.endsWith("*</sys/console/header>")) return this.replyJson("'the console banner'");
         /* the machine's names, its version (asked before the names, so a version asked after them is the console's
            question), and its own json of a page */
-        if (text === "*<::mem/redirect>") {
+        if (text === "*<::instset/redirect>") {
             named = true;
             return this.reply(NAMES_JSON);
         }

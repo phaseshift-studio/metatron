@@ -19,7 +19,7 @@
 /*
  * obj_mtron_ui_serializer — THE TEXT A PERSON READS, laid out in the page (Marko, 2026-12-15: the browser lays out what
  * a person reads from the x-mtron+json it holds). A port of ObjmtronUISerializer.prettyPrint(): no clip, no color, no
- * pager, so the text is plain. Every name is the machine's (the redirect redirectOf builds over its ::mem/redirect),
+ * pager, so the text is plain. Every name is the machine's (the redirect redirectOf builds over its ::instset/redirect),
  * and the layout is the machine's rule for rule:
  *   - a rec or lst of two entries or more breaks when its x-mtron reads wider than NESTED_STRING_THRESHOLD columns;
  *     one that begins a line carries its first entry on the opening bracket and hangs the rest under it, unless the

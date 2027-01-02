@@ -254,7 +254,7 @@ public interface Call extends Obj {
                     return matched.asCall().insts();
                 if (null == matched || !matched.isUri())
                     throw MTronException.of("a hole changes a run into the instruction it matched, not %s", matched);
-                return List.of(MInst.instB(Machine.current().memory().alignPrefix(matched.uriValue()), lst()));
+                return List.of(MInst.instB(Machine.current().instset().big(matched.uriValue().one()), lst()));
             }
             if (!rules.isRec())
                 throw MTronException.of("a matched run of code changes into a code or a rec of rules, not %s", rules);

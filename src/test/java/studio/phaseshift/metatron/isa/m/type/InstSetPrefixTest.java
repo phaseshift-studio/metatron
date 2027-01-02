@@ -39,7 +39,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
  * <p>
  * The rows below are the live form of the (never-subclassed, therefore never-run) {@code AbstractRouterTest}: a
  * prefixed written form denotes exactly what its aligned form denotes, and the short name inside the prefix is placed by
- * memory's redirect — {@code math:cos} is {@code /m/math/inst/cos}, not {@code /m/math/cos}.
+ * the machine's short names — {@code math:cos} is {@code /m/math/inst/cos}, not {@code /m/math/cos}.
  */
 public class InstSetPrefixTest extends AbstractMetatronTest {
 
@@ -126,8 +126,8 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
             },
             delimiter = '|')
     void testATypeIsNamedByItsFewestUnsharedSegments(final String small, final String big) {
-        assertEquals(f(big), Machine.current().memory().redirect(f(small), true), small + " names " + big);
-        assertEquals(f(small), Machine.current().memory().redirect(f(big), false), big + " is written " + small);
+        assertEquals(f(big), Machine.current().instset().big(f(small)), small + " names " + big);
+        assertEquals(f(small), Machine.current().instset().small(f(big)), big + " is written " + small);
     }
 
     /**
@@ -142,20 +142,20 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
     @Test
     void testAPrefixValueStandsAtItsDepth() {
         final fURI big = f("/deep/person/prop");
-        Machine.current().memory().registerPrefix(big, "dp", 2);
+        Machine.current().instset().registerPrefix(big, "dp", 2);
         try {
-            assertEquals(big, Machine.current().memory().redirect(f("dp:person/prop"), true));
+            assertEquals(big, Machine.current().instset().big(f("dp:person/prop")));
         } finally {
-            Machine.current().memory().unregisterPrefix(big, "dp", 2);
+            Machine.current().instset().unregisterPrefix(big, "dp", 2);
         }
-        assertEquals(f("dp:person/prop"), Machine.current().memory().redirect(f("dp:person/prop"), true),
+        assertEquals(f("dp:person/prop"), Machine.current().instset().big(f("dp:person/prop")),
                      "an unregistered name names only itself");
     }
 
     /**
      * A CLOSED SET UNNAMES ITS TYPES BY THE NAMES IT GAVE THEM: person/prop is unnamed as person/prop, the name it was
-     * registered by, so after the close it names nothing. The set is declared in a frame of its own, whose memory holds
-     * its names.
+     * registered by, so after the close it names nothing. The set is declared in a frame of its own, whose instruction set
+     * holds its names.
      */
     @Test
     void testAClosedSetUnnamesItsTypesByTheirNames() {
@@ -163,9 +163,9 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
         try {
             Machine.parse("/m/instset::[pattern=>/shut/#,type=>[rec::T@/shut/person/prop,rec::T@/shut/software/prop]]@/shut")
                     .apply(noobj());
-            assertEquals(f("/shut/person/prop"), child.memory().redirect(f("person/prop"), true));
+            assertEquals(f("/shut/person/prop"), child.instset().big(f("person/prop")));
             ((InstSet) child.memory().findSpace(f("/shut/person/prop"))).close();
-            assertEquals(f("person/prop"), child.memory().redirect(f("person/prop"), true),
+            assertEquals(f("person/prop"), child.instset().big(f("person/prop")),
                          "a closed set's type names nothing");
         } finally {
             child.pop();

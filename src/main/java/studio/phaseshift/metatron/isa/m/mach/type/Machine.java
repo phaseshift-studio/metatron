@@ -1329,7 +1329,7 @@ public interface Machine extends Rec, AutoCloseable {
             // is a member taken
             if (!name.isNode() || name.hasPattern() || name.hasNonDomRngQ() || answer.isObjs() && null == answer.c().max()
                     || !answer.stream().allMatch(Obj::isObjInst)) return answer;
-            final fURI family = machine.memory().redirect(name, true);
+            final fURI family = machine.instset().big(name);
             final List<Obj> contracts = answer.stream().toList();
             if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))
                 return answer;

@@ -111,7 +111,11 @@ public interface InstSet extends Space, Component.Prefix {
                         // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
                         // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
                         // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
-                        uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE))).constructor(arg -> declare(arg.asRec()))
+                        uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE),
+                        // THE SHORT NAMES, their version counter and the precedence among a name's homes: answered by a
+                        // machine's level, as its prefixes are, and never stored in the rec
+                        uri(REDIRECT).maybe().asUri(), REC_TYPE, uri(REDIRECT_VERSION).maybe().asUri(), INT_TYPE,
+                        uri(PRECEDENCE).maybe().asUri(), LST_TYPE)).constructor(arg -> declare(arg.asRec()))
             .refinement("an extension of space with structural requirements regarding obj construction",
                         "creates the instset and registers it with the global router")
             .slots(mutableMap(uri(PATTERN).maybe(),
@@ -123,7 +127,13 @@ public interface InstSet extends Space, Component.Prefix {
                               "custom instruction syntax sugars given to the parser", uri(REFERENCE).maybe(),
                               "the referred instsets by vid, in import order (earlier takes precedence): a union's membership",
                               uri(PREFIX).maybe(),
-                              "short scheme => the vid it denotes, as import(/m/math, math) binds it (math:cos names /m/math/inst/cos)"))
+                              "short scheme => the vid it denotes, as import(/m/math, math) binds it (math:cos names /m/math/inst/cos)",
+                              uri(REDIRECT).maybe(),
+                              "short name => the homes it may denote, uri{*}, the one it resolves to first (count => /m/inst/count), its own over its enclosing machine's: a name's row reads at redirect/<name>, and a write there replaces its homes",
+                              uri(REDIRECT_VERSION).maybe(),
+                              "the version counter of the short names and the precedence: every write to either moves it, and no machine takes a write there",
+                              uri(PRECEDENCE).maybe(),
+                              "the instruction-set URIs a short name of several homes resolves under, in order, a /m home before any; the enclosing machine's until this level writes its own, noobj withdrawing it"))
             .desc("an aggregate of consts, types, insts, rewrites, and sugars structuring a domain of discourse")
             .create();
 
@@ -244,8 +254,8 @@ public interface InstSet extends Space, Component.Prefix {
      * {@code /m/math/cos}. A vid with no scheme, or one whose scheme names no bound prefix, is answered as its
      * coefficient-one form — the caller decides whether that is "unchanged" (see {@code Machine.Helper.align}).
      * <p>
-     * The prefix supplies the ROOT only: the short name inside it ({@code cos} in {@code math:cos}) is memory's
-     * redirect to place, which is why the two tables compose rather than compete.
+     * The prefix supplies the ROOT only: the short name inside it ({@code cos} in {@code math:cos}) is the short-name
+     * table's to place ({@link #redirects}), which is why the two tables compose rather than compete.
      *
      * @param vid the address as written
      * @return the aligned address, or {@code vid}'s coefficient-one form when no prefix holds its scheme
@@ -281,6 +291,62 @@ public interface InstSet extends Space, Component.Prefix {
         return false;
     }
 
+    // ======================== short names ========================
+
+    /**
+     * A SHORT NAME'S HOME ({@code fURI.big()}): {@code count} to {@code /m/inst/count}, the written form as it is where no
+     * name of the machine's vocabulary covers it. The names are the machine's instruction set's (Marko, 2027-01-01:
+     * {@code ::instset/redirect}, which its imports register), so an instruction set that is no machine's level names
+     * nothing.
+     */
+    default fURI big(final fURI vid) {
+        return vid;
+    }
+
+    /**
+     * A HOME'S SHORT NAME ({@code fURI.small()}): {@code /m/inst/count} to {@code count}, the written form as it is where
+     * no name is written for it.
+     */
+    default fURI small(final fURI vid) {
+        return vid;
+    }
+
+    /**
+     * THE CANDIDATE PATHS a short name may denote, this level's before its enclosing machine's: the whole list the
+     * precedence chooses {@link #big}'s winner from. A prefix resolver knows the ROOT its name must resolve under
+     * ({@code math:cos} must stay under {@code /m/math}), so "which of these homes lives there" is the question it asks,
+     * and {@code big}'s winner may belong to another vocabulary entirely.
+     *
+     * @param small the short name as written
+     * @return the full paths that name may denote; empty when it denotes none
+     */
+    default List<fURI> redirects(final fURI small) {
+        return List.of();
+    }
+
+    /** Name a home by a short name, at this level. */
+    default void registerRedirect(final fURI small, final fURI big) {
+    }
+
+    /** A home a short name no longer denotes, at this level. */
+    default void unregisterRedirect(final fURI small, final fURI big) {
+    }
+
+    /**
+     * NAME A URI BY ITS LAST SEGMENTS (Marko, 2026-12-27: "register a prefix using 3 parameters: the full uri to prefix,
+     * the prefix value, the 'negative depth' at which the prefix value is applied"): the short name is the uri's last
+     * {@code depth} segments, after the prefix value when there is one, so {@code /tp3/modern/person/prop} at depth 2
+     * is {@code person/prop}, and {@code tp3:person/prop} with the prefix value {@code tp3}.
+     */
+    default void registerPrefix(final fURI big, final String prefix, final int depth) {
+        this.registerRedirect(Helper.shortName(big, prefix, depth), big);
+    }
+
+    /** Unname a uri named by {@link #registerPrefix(fURI, String, int)}. */
+    default void unregisterPrefix(final fURI big, final String prefix, final int depth) {
+        this.unregisterRedirect(Helper.shortName(big, prefix, depth), big);
+    }
+
     default Set<Sugar> sugars() {
         return Set.of();
     }
@@ -297,6 +363,16 @@ public interface InstSet extends Space, Component.Prefix {
     }
 
     class Helper {
+
+        /**
+         * The short name {@link #registerPrefix(fURI, String, int)} registers: the uri's last {@code depth} segments, all
+         * of them where it has fewer, after {@code prefix:} when a prefix value is given.
+         */
+        public static fURI shortName(final fURI big, final String prefix, final int depth) {
+            final List<String> segments = big.segments();
+            final String name = String.join("/", segments.subList(Math.max(0, segments.size() - depth), segments.size()));
+            return f(null == prefix || prefix.isEmpty() ? name : prefix + ":" + name);
+        }
 
         public static Inst rewriter(final fURI tid, final Function<Code, Code> rewrite) {
             return instC(tid.dom(CODE_TID).rng(CODE_TID.maybe()), lst(), (lhs, inst) -> rewrite.apply(lhs.asCode()));

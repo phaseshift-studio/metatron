@@ -26,7 +26,7 @@ def laid_out(json_text):
 
 
 def names_json():
-    """a names table in the shape *<::mem/redirect> answers (a rec, name => home), built here from the names the rows
+    """a names table in the shape *<::instset/redirect> answers (a rec, name => home), built here from the names the rows
     are written with (redirect.csv), which LosslessJsonRowsTest holds to the machine's table"""
     def uri(text):
         return {"_bid": "/m/uri", "_tid": {"uri": "/m/uri"}, "_value": text}

@@ -844,7 +844,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected fURI renderAddress(final fURI address) {
-        return !this.writesDeclaration() && Machine.loaded() ? Machine.current().memory().redirect(address, false) :
+        return !this.writesDeclaration() && Machine.loaded() ? Machine.current().instset().small(address) :
                 address;
     }
 

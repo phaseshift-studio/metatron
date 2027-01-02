@@ -251,12 +251,13 @@ function idOf(parts, redirect, named) {
     return id;
 }
 
-/* THE MACHINE'S NAMES — what *<::mem/redirect> answers, name => home (or the homes a name denotes), decoded — as the
-   function BasicMemory.redirect(id, false) is: a full path to the short name the machine writes it by, the base path
-   looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name covers is written
-   as it is. Its big() is the other way, BasicMemory.redirect(id, true): a name to the home it stands for, as the
-   machine's console writes an address (a vid) in full. The table holds a name's homes, not which of them the machine
-   writes back by that name: a home it writes in full (stdin's /sys/io/stdin) is named here as the table names it. */
+/* THE MACHINE'S NAMES — what *<::instset/redirect> answers, name => home (or the homes a name denotes, the one it
+   resolves to first), decoded — as the function InstSet.small(id) is: a full path to the short name the machine writes
+   it by, the base path looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name
+   covers is written as it is. Its big() is the other way, InstSet.big(id): a name to the home it stands for, the first
+   of its homes as the machine's precedence orders them, as the machine's console writes an address (a vid) in full. The
+   table holds a name's homes, not which of them the machine writes back by that name: a home it writes in full (stdin's
+   /sys/io/stdin) is named here as the table names it. */
 function redirectOf(table) {
     const rows = table != null && table.isRec() ? [...table.js] : [];
     const small = new Map();
@@ -264,9 +265,8 @@ function redirectOf(table) {
     for (const [name, homes] of rows) {
         const paths = [...homes.stream()].filter((home) => home.isUri()).map((home) => home.js.basePath().toString());
         paths.forEach((path) => small.set(path, String(name)));
-        /* a name read as a home (BasicMemory.redirect(id, true)): the one in the machine's primary vocabulary, else the
-           first, as the machine keeps a name's homes shortest first */
-        if (paths.length) big.set(String(name), paths.find((path) => path.startsWith(PRIMARY_VOCABULARY)) || paths[0]);
+        /* a name read as a home (InstSet.big(id)): the first of its homes, which the machine lists first */
+        if (paths.length) big.set(String(name), paths[0]);
     }
     const redirect = (id) => {
         if (!id.hasPoly() && id.isGeneric()) return id;
@@ -290,7 +290,7 @@ function redirectOf(table) {
    it, so a reader gets one object model whichever codec answered. Mirrors ObjJSONSerializer.decode: the base type is
    _bid, a rec's _value is its [key, value] pairs (each key keeping its spelling, as the parser keeps it: 'k', 1, a), a
    code is the chain of its instructions, and a type's name is the one the machine writes (redirect: redirectOf over
-   the machine's *<::mem/redirect>; without it a name stays the path it is). */
+   the machine's *<::instset/redirect>; without it a name stays the path it is). */
 function fromJSON(json, redirect = (id) => id) {
     if (json == null) return noobj;
     const decode = (item) => (item === undefined ? noobj : fromJSON(item, redirect));
@@ -461,8 +461,6 @@ const Obj = {
 
 /* base tids render bare (no `tid::` prefix, no clickable type) */
 const BASE_TID = new Set(['int', 'real', 'str', 'bool', 'bytes', 'uri', 'rec', 'lst', 'rel', 'fail', 'type', 'inst', 'code', 'objs']);
-/* the machine's primary vocabulary (BasicMemory.primary): a name with homes in it and elsewhere is read as its home there */
-const PRIMARY_VOCABULARY = '/m/';
 
 export {
     PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,

@@ -29,7 +29,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.util.MTronException;
 
-import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.SPACE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MEMORY_TID;
@@ -206,34 +205,6 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         }
     }
 
-    // ======================== redirect to current, else previous ========================
-
-    @Override
-    public fURI redirect(final fURI furi, final boolean big) {
-        // current's routes win; fall through to previous when current has no route. BasicMemory.redirect echoes the
-        // vid unchanged (base path intact) when its routing tables don't cover it — that echo is the "not found here".
-        if (null != this.current) {
-            final fURI resolved = this.current.redirect(furi, big);
-            if (!resolved.basePath().equals(furi.basePath()))
-                return resolved;
-        }
-        return this.previous.redirect(furi, big);
-    }
-
-    @Override
-    public Set<fURI> redirects(final fURI small) {
-        // A NAME MAY BE REGISTERED AT MORE THAN ONE LEVEL, so the candidates are the union, the nearer level's first
-        // -- the same current-then-previous traversal redirect() makes, but answering with every candidate rather than
-        // the one winner, because the asker supplies the root the winner has to suit.
-        final Set<fURI> own = this.current.redirects(small);
-        final Set<fURI> outer = this.previous.redirects(small);
-        if (own.isEmpty() || outer.isEmpty())
-            return own.isEmpty() ? outer : own;
-        final Set<fURI> merged = new java.util.LinkedHashSet<>(own);
-        merged.addAll(outer);
-        return merged;
-    }
-
     @Override
     public Rec spaces() {
         return null != this.current ? this.current.spaces() : this.previous.spaces();
@@ -250,22 +221,6 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
     }
 
     // ======================== writes are received in this level ========================
-
-    @Override
-    public Rec prefixes() {
-        // THIS LEVEL's rows: the union's own memory, never the enclosing one (the parental traversal is the Helper's)
-        return null != this.current ? this.current.prefixes() : rec();
-    }
-
-    @Override
-    public void registerRedirect(final fURI small, final fURI big) {
-        this.own().registerRedirect(small, big);
-    }
-
-    @Override
-    public void unregisterRedirect(final fURI small, final fURI big) {
-        this.own().unregisterRedirect(small, big);
-    }
 
     @Override
     public void addSpace(final Space space) {

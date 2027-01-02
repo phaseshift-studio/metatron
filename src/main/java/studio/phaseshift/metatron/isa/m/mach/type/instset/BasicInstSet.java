@@ -34,12 +34,15 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -72,6 +75,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class BasicInstSet extends AbstractInstSet implements ComponentUnion<InstSet> {
 
     private InstSet previous = null;
+
+    // THIS LEVEL'S SHORT NAMES: the ones its imports registered, and the ones written at its address
+    private final RedirectTable redirects = new RedirectTable();
+
+    // the obj view of the names this level resolves, minted on the first read of ::instset/redirect (NameIndexRec)
+    private volatile NameIndexRec index = null;
+
+    // THIS LEVEL'S PRECEDENCE: the instruction-set URIs a name of several homes prefers, null to read its enclosing
+    // machine's (precedence())
+    private volatile List<fURI> precedence = null;
+    private final AtomicLong precedenceVersion = new AtomicLong();
 
     public BasicInstSet() {
         super(mutableMap(uri(Tokens.PATTERN), uri(ALL)), INSTSET_TID, null);
@@ -165,10 +179,182 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
+        final Obj names = this.names(key);
+        if (null != names)
+            return (O) names;
         if (key.isUri() && PREFIX.equals(key.uriValue().name()))
             return (O) Component.Prefix.Helper.effectivePrefixes(this);
         final O own = super.at(key);
         return own.isNoObj() && this.previous instanceof BasicInstSet enclosing ? enclosing.at(key) : own;
+    }
+
+    // ======================== short names ========================
+
+    /**
+     * THE SHORT NAMES AT THEIR ADDRESS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"; "::instset/redirect>>V
+     * and ::instset/redirect/V both work"): {@code redirect} is the names this level resolves, its own over its enclosing
+     * machine's ({@link NameIndexRec}), each name to the homes it may denote ({@code uri{*}}), the one it resolves to
+     * first; {@code redirect/<name>} is a name's row, a name of several segments ({@code person/prop}) included;
+     * {@code redirect_version} moves with every write to the names or to the precedence, for a reader that holds a copy of
+     * them; {@code precedence} is the instruction-set URIs a name of several homes prefers, in order ({@link #precedence}).
+     * Null for any other key.
+     */
+    private Obj names(final Obj key) {
+        // every read of this level asks, so a key that is no name's is told by its text, which a uri keeps
+        if (!key.isUri())
+            return null;
+        final String address = key.uriValue().toString();
+        if (PRECEDENCE.equals(address))
+            return lst(this.precedence().stream().map(root -> (Obj) uri(root)).toList());
+        if (!address.startsWith(REDIRECT))
+            return null;
+        if (REDIRECT.equals(address))
+            return this.index();
+        if (REDIRECT_VERSION.equals(address))
+            return jnt(this.namesVersion());
+        if (!address.startsWith(REDIRECT_ROW))
+            return null;
+        final List<fURI> homes = this.homes(f(address.substring(REDIRECT_ROW.length())));
+        return homes.isEmpty() ? noobj() : NameIndexRec.row(RedirectTable.ordered(homes, this.precedence()));
+    }
+
+    // the text a name's row is read below
+    private static final String REDIRECT_ROW = REDIRECT + "/";
+
+    private NameIndexRec index() {
+        NameIndexRec lazy = this.index;
+        if (null == lazy) {
+            synchronized (this.redirects) {
+                lazy = this.index;
+                if (null == lazy)
+                    this.index = lazy = new NameIndexRec(this::rows, this::namesVersion);
+            }
+        }
+        return lazy;
+    }
+
+    /** The names this level resolves and their homes, its precedence's choice first: its own, over its enclosing machine's. */
+    private Map<fURI, List<fURI>> rows() {
+        final List<fURI> precedence = this.precedence();
+        final Map<fURI, List<fURI>> rows = new LinkedHashMap<>();
+        this.names().forEach((name, homes) -> rows.put(name, RedirectTable.ordered(homes, precedence)));
+        return rows;
+    }
+
+    /** The names this level resolves and their homes: its own, over its enclosing machine's. */
+    private Map<fURI, List<fURI>> names() {
+        final Map<fURI, List<fURI>> rows = this.previous instanceof BasicInstSet enclosing
+                ? enclosing.names()
+                : new LinkedHashMap<>();
+        rows.putAll(this.redirects.rows());
+        return rows;
+    }
+
+    /** moved by every write to the names this level resolves or to its precedence, its enclosing machine's included */
+    private long namesVersion() {
+        return this.redirects.version() + this.precedenceVersion.get()
+                + (this.previous instanceof BasicInstSet enclosing ? enclosing.namesVersion() : 0L);
+    }
+
+    /** A name's homes as this level resolves it: its own, else its enclosing machine's. */
+    private List<fURI> homes(final fURI name) {
+        final List<fURI> own = this.redirects.homes(name);
+        return !own.isEmpty() || !(this.previous instanceof BasicInstSet enclosing) ? own : enclosing.homes(name);
+    }
+
+    /**
+     * THE PRECEDENCE OF VOCABULARIES (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the individual
+     * instruction level"): the instruction-set URIs a name of several homes prefers, in order, so two imported schemas
+     * that name their types alike ({@code /tp3/modern} and {@code /tp3/crew} both name V, E, person and person/prop)
+     * resolve to the first listed that holds one, {@code @::instset/precedence.rot(1)} cycling them. This level's, else
+     * its enclosing machine's; none where no level writes one, and a name then resolves as it always has
+     * ({@link RedirectTable}: the primary vocabulary's home, then the shortest path, then the text).
+     */
+    public List<fURI> precedence() {
+        final List<fURI> own = this.precedence;
+        if (null != own)
+            return own;
+        return this.previous instanceof BasicInstSet enclosing ? enclosing.precedence() : List.of();
+    }
+
+    /**
+     * THE PRECEDENCE WRITTEN AT ITS ADDRESS, at this level: a lst of instruction-set URIs (a uri one of them), paths, and
+     * noobj withdraws this level's, so its enclosing machine's is read again. Anything else is refused.
+     */
+    private Obj precedence(final Obj roots) {
+        final List<Obj> written = roots.isNoObj() ? List.of() : roots.isLst() ? roots.lstValue() : List.of(roots);
+        if (written.stream().anyMatch(root -> !root.isUri() || root.uriValue().isRelative()))
+            throw MTronException.of("a precedence is a lst of instruction-set URIs, not %s (write noobj to withdraw it)", roots);
+        // a name of several homes may resolve to another from now on, so a code compiled with its old one is compiled again
+        this.isaChanged();
+        this.precedence = roots.isNoObj()
+                ? null
+                : List.copyOf(written.stream().map(root -> root.uriValue().basePath()).distinct().toList());
+        this.precedenceVersion.incrementAndGet();
+        return roots;
+    }
+
+    /**
+     * A SHORT NAME'S HOME, as this level's precedence chooses among a name's homes: this level's names, else its
+     * enclosing machine's, as a frame's imports name their own (a level that names the written form answers it; one that
+     * names nothing of it echoes it), the precedence the asking level's all the way up.
+     */
+    @Override
+    public fURI big(final fURI vid) {
+        // MObj's constructor asks before this level's fields are set
+        return null == this.redirects ? vid : this.named(vid, true, this.precedence());
+    }
+
+    @Override
+    public fURI small(final fURI vid) {
+        return null == this.redirects ? vid : this.named(vid, false, List.of());
+    }
+
+    private fURI named(final fURI vid, final boolean big, final List<fURI> precedence) {
+        final fURI own = this.redirects.resolve(vid, big, precedence);
+        if (!own.basePath().equals(vid.basePath()) || null == this.previous)
+            return own;
+        if (this.previous instanceof BasicInstSet enclosing)
+            return enclosing.named(vid, big, precedence);
+        return big ? this.previous.big(vid) : this.previous.small(vid);
+    }
+
+    /** A name's candidate homes: this level's, then its enclosing machine's, each once. */
+    @Override
+    public List<fURI> redirects(final fURI small) {
+        if (null == small || null == this.redirects)
+            return List.of();
+        final List<fURI> own = this.redirects.homes(small.basePath());
+        final List<fURI> outer = null == this.previous ? List.of() : this.previous.redirects(small);
+        if (own.isEmpty() || outer.isEmpty())
+            return own.isEmpty() ? outer : own;
+        final LinkedHashSet<fURI> merged = new LinkedHashSet<>(own);
+        merged.addAll(outer);
+        return List.copyOf(merged);
+    }
+
+    @Override
+    public void registerRedirect(final fURI small, final fURI big) {
+        this.redirects.register(small, big, this::hasPrefixFor);
+    }
+
+    @Override
+    public void unregisterRedirect(final fURI small, final fURI big) {
+        this.redirects.unregister(small, big);
+    }
+
+    /**
+     * A NAME'S HOMES WRITTEN AT ITS ADDRESS, at this level: a uri, or a stream (or a lst) of uris, the homes it may
+     * denote, which of them it resolves to the precedence's; noobj unbinds it. Homes are paths: anything else is refused.
+     */
+    private Obj redirect(final fURI name, final Obj homes) {
+        final List<Obj> written = homes.isNoObj() ? List.of() : homes.isLst() ? homes.lstValue() : homes.stream().toList();
+        if (written.stream().anyMatch(home -> !home.isUri() || home.uriValue().isRelative()))
+            throw MTronException.of("the names map %s to paths, not to %s (write noobj to unbind)", name, homes);
+        // a name resolves to another home from now on, so a code compiled with its old one is compiled again
+        this.isaChanged();
+        this.redirects.rewrite(name, written.stream().map(Obj::uriValue).toList());
+        return homes;
     }
 
     /**
@@ -306,6 +492,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      */
     @Override
     public <O extends Obj> O atDirect(final Obj key) {
+        final Obj names = this.names(key);
+        if (null != names)
+            return (O) names;
         final O own = super.atDirect(key);
         return own.isNoObj() && this.previous instanceof BasicInstSet enclosing ? enclosing.atDirect(key) : own;
     }
@@ -418,11 +607,11 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             final List<Obj> candidates = new ArrayList<>();
             final Set<String> seen = new LinkedHashSet<>();
             this.gather(pattern, candidates, seen, visiting, declared);
-            // A SHORT NAME IS AN ADDRESS IN DISGUISE. Memory's small→big tables are what turn `plus` into
-            // `/m/inst/plus`, and an ISA's tables are keyed by the FULL address — so asking only the pattern as
-            // written answered full names and nothing else. Ask the routed written form too (identity dedupe collapses
-            // the overlap). Routing names stays Memory's job: a name is not something an ISA resolves about itself.
-            final fURI routed = Machine.current().memory().redirect(pattern, true);
+            // A SHORT NAME IS AN ADDRESS IN DISGUISE. The machine's short names (::instset/redirect) are what turn
+            // `plus` into `/m/inst/plus`, and an ISA's tables are keyed by the FULL address — so asking only the
+            // pattern as written answered full names and nothing else. Ask the routed written form too (identity dedupe
+            // collapses the overlap), by the current machine's names, which hold the frame's own imports
+            final fURI routed = Machine.current().instset().big(pattern);
             if (!routed.equals(pattern)) this.gather(routed, candidates, seen, visiting, declared);
             return objs(candidates);
         } finally {
@@ -483,8 +672,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     public Obj write(final fURI vid, final Obj obj) {
         if (!vid.isRelative()) return super.write(vid, obj);
         final List<String> segments = vid.segments();
+        // the precedence is written whole, and a name's homes at the name's row, a name of several segments (person/prop)
+        // included
+        if (1 == segments.size() && PRECEDENCE.equals(segments.getFirst()))
+            return this.precedence(obj);
+        if (segments.size() >= 2 && REDIRECT.equals(segments.getFirst()))
+            return this.redirect(f(String.join("/", segments.subList(1, segments.size()))), obj);
         if (2 != segments.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(segments.getFirst()))
-            throw MTronException.of("instset mutation via rewrite, inst, type or const declaration: %s", vid);
+            throw MTronException.of("instset mutation via rewrite, inst, type, const, redirect or precedence declaration: %s", vid);
         final String table = segments.getFirst();
         final String name = segments.get(1);
         if (!obj.isNoObj()
@@ -526,7 +721,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
                 case REWRITE -> REWRITE_TABLE.put(obj.tid(), obj.asInst());
                 case INST -> {
                     this.addInstruction(obj.asInst());
-                    Machine.current().memory().registerRedirect(f(name), obj.tid().basePath());
+                    this.registerRedirect(f(name), obj.tid().basePath());
                 }
                 case TYPE -> TYPE_TABLE.put(obj.vid(), obj.asType());
                 default -> CONST_TABLE.put(obj.vid(), obj);

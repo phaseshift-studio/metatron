@@ -29,8 +29,8 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * <p>
  * The memory is the machine's ADDRESS SPACE, and its structure must say so: {@code ~::mem} answers the memory space
  * itself, carrying its configuration; its index of mounted spaces is {@code ~::mem/space} (a mount at
- * {@code ~::mem/space/dev} is read back there); its name table is {@code ~::mem/redirect}; and a processor
- * attached after boot at {@code ~::mem/q} answers at the branch.
+ * {@code ~::mem/space/dev} is read back there); and a processor attached after boot at {@code ~::mem/q} answers at the
+ * branch. Its short names are the instruction set's ({@code ~::instset/redirect}, RedirectTableTest).
  * <p>
  * {@code BasicMemory} does not satisfy this yet — it is a rec beside a private index map — so these scripts state
  * the contract and the refactor is measured against them.
@@ -75,24 +75,14 @@ public class MemoryScriptTest extends AbstractMetatronTest {
 
     /**
      * The index of mounted spaces IS an address: a space mounted at {@code ~::mem/space/dev} is read back at that
-     * address as the live space, and the name table answers at {@code ~::mem/redirect}, its version counter beside it at
-     * {@code ~::mem/redirect_version}. A machine with no parent answers both (a pushed machine's memory answers neither),
-     * and no machine takes a write at the version or below it.
+     * address as the live space.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] memspace::[pattern=><ms-script/#>]@~::mem/space/ms-script",
             "*~::mem/space/ms-script.count()                 % 1                  [-- the mount is read back at its address --]",
-            "*~::mem/redirect.count()                        % 1                  [-- the name table answers at its address --]",
-            "*~::mem/redirect_version.?int::T.count()        % 1                  [-- its version counter, an int, beside it --]",
-            "~::mem/redirect_version -> 0                    % <ERROR>            [-- moved by the table's writes, never written --]",
-            "~::mem/redirect_version/x -> 1                  % <ERROR>            [-- nor below it --]",
-            "[STATE] push(~::ms-pushed::)",
-            "*~::mem/redirect_version.count()                % 0                  [-- a pushed machine answers it no more than the table --]",
-            "~::mem/redirect_version -> 0                    % <ERROR>            [-- and takes no write there either --]",
-            "[STATE] pop()",
             "[STATE] ::mem/space/ms-script -> noobj"
     })
-    void testTheSpaceIndexAndNameTableAreAddresses() {
+    void testTheSpaceIndexIsAnAddress() {
     }
 }

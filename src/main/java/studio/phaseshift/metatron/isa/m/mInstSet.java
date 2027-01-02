@@ -943,9 +943,9 @@ public class mInstSet extends AbstractInstSet {
                                                                             InstBuilder.declaredForm(
                                                                                     hole.isInst() ? hole.asInst().tid() :
                                                                                             hole.isUri() ?
-                                                                                                    Machine.current().memory()
-                                                                                                            .alignPrefix(
-                                                                                                                    hole.uriValue()) :
+                                                                                                    Machine.current().instset()
+                                                                                                            .big(
+                                                                                                                    hole.uriValue().one()) :
                                                                                                     null));
                                                         });
                                             }

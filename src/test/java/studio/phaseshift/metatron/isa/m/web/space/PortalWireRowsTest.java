@@ -66,15 +66,15 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
     void testThePageAsksForTheMachinesNamesAsTheMachineAnswers(final String expression, final String answer) {
         final Obj answered = asked(expression);
         if ("names".equals(answer.trim())) {
-            assertEquals(Machine.read(f("::mem/redirect")).asRec(), answered, expression.trim());
+            assertEquals(Machine.read(f("::instset/redirect")).asRec(), answered, expression.trim());
             return;
         }
-        assertEquals(Machine.read(f("::mem/redirect_version")), answered, expression.trim());
-        Machine.current().memory().registerRedirect(f("portal_names_row"), f("/portal/names/row"));
+        assertEquals(Machine.read(f("::instset/redirect_version")), answered, expression.trim());
+        Machine.current().instset().registerRedirect(f("portal_names_row"), f("/portal/names/row"));
         try {
             checkEquality(LOG, answered, asked(expression), false);
         } finally {
-            Machine.write(f("::mem/redirect/portal_names_row"), noobj());
+            Machine.write(f("::instset/redirect/portal_names_row"), noobj());
         }
     }
 
