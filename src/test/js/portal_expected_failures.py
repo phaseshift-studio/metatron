@@ -42,7 +42,7 @@ window.addEventListener('DOMContentLoaded', () => {
             range.selectNodeContents(code);
             range.setStartAfter(mark);
             if (!range.toString().startsWith(expected[i][j])) throw Error('misplaced marker');
-            if (mark.title !== 'expected failure' || mark.getAttribute('aria-label') !== mark.title ||
+            if (mark.title !== 'expected' || mark.getAttribute('aria-label') !== 'expected failure' ||
                 mark.getAttribute('role') !== 'img' || !mark.offsetWidth ||
                 getComputedStyle(mark, '::before').content === 'none') throw Error('missing label or icon');
         });

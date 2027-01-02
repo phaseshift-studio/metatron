@@ -88,7 +88,7 @@
                 mark.className = 'expected-failure';
                 mark.setAttribute('role', 'img');
                 mark.setAttribute('aria-label', 'expected failure');
-                mark.title = 'expected failure';
+                mark.title = 'expected';
                 node.splitText(offset).before(mark);
             }
         }
