@@ -291,18 +291,29 @@ one layer of brackets.
 1.{5}split([_,_]).{0,5}merge()
 ```
 
-During the descent, the point coefficients grow as the subtrees shrink.
-Each merge halves the number of leaves in one subtree and doubles the number
-of copies it represents.
+**Leaves and copies.** Grouping by subtree puts one copy in the key and its
+multiplicity in the value. Merging the key down to its leaves gives the first
+count in each pair. The second counts copies of that subtree.
 
-```text
-  leaves per subtree                 copies
-  32  ████████████████████████████████ │ █                                 1
-  16                  ████████████████ │ ██                                2
-   8                          ████████ │ ████                              4
-   4                              ████ │ ████████                          8
-   2                                ██ │ ████████████████                 16
-   1                                 █ │ ████████████████████████████████ 32
+```mtron_pre
+1.{5}split([_,_]).{0,5}merge().                    /
+  group([_=>count()]).-<.                          /
+  split([dom().{5}merge().count(),rng()])
+```
+
+The same computation draws the two triangles. Replace each count with
+a sum of strings. Each leaf contributes one block on the left and each
+copy contributes one on the right. The last 32 characters of the padded
+left bar align the rows at the divider.
+
+```mtron_pre
+[THUMBNAIL] 1.{5}split([_,_]).{0,5}merge().                /
+  group([_=>map('█').sum?str<=str{*}()]).-<.              /
+  split([dom().{5}merge().map('█').                       /
+           sum?str<=str{*}({32}' '.sum()).                 /
+           select('.{32}$').>>0,                           /
+         ' │ ',rng()]).                                    /
+  (row=>lst::T){*row>>0.plus(*row>>1).plus(*row>>2)}
 ```
 
 After two merges, the single printed subtree has eight leaves. Its point
@@ -319,12 +330,7 @@ coefficient of the seed. The value `1` never changes.
 'leaf'.{5}branch(_,_)
 ```
 
-Even a string carries the result. To plot the multiplicities, both branches
-advance a generation number by one. The histogram counts arrivals at each generation.
-
-```mtron_pre
-[THUMBNAIL] 0.{0,5}{plus(1),plus(1)}.as?<=int{*}(histo_str::T)
-```
+Even a string carries the result.
 
 **Experiment.** Replace `[_,_]` with `[_,_,_]`. After two merges, what point
 coefficient and depth account for the 243 leaves?
