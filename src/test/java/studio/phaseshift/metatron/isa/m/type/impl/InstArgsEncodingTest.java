@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -203,6 +204,10 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
         assertFalse(Inst.Helper.admitsArgs(named, wrong));
         assertTrue(Inst.Helper.admitsArgs(named, MInst.instB(CALL_TID, rec(uri("n"), twice))));
         assertNull(Inst.Helper.resolveArgs(wrong, named, jnt(3)));
+        final GenericBinder binder = GenericBinder.single();
+        assertNull(binder.apply(jnt(3), wrong, named));
+        assertNull(binder.apply(jnt(3), MInst.instB(CALL_TID, lst(word)), integer));
+        assertNotNull(binder.apply(jnt(3), MInst.instB(CALL_TID, lst(twice)), integer));
         assertTrue(Inst.Helper.admitsArgs(integer, MInst.instB(CALL_TID, lst(twice))));
         assertFalse(Inst.Helper.admitsArgs(text, MInst.instB(CALL_TID, lst(twice))));
         final Inst call = MInst.instB(CALL_TID, lst(MCode.code(List.of(word, twice))));

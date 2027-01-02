@@ -164,7 +164,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     }
 
     // an instruction's signature, which a key keeps only when the obj it holds is a call, an inst or code
-    private static final Set<String> SIGNATURE = Set.of("dom", "rng", "args");
+    private static final Set<String> SIGNATURE = Set.of("dom", "rng");
 
     // the tests of a store's keys, whose $$ a subclass may write below a base of its own (make)
     protected static final Set<String> KEY_TESTS = Set.of("testAStoreKeepsBareAddresses", "testAnUnexpandedAddressStoresNothing",
@@ -258,7 +258,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         final List<String> shadows = stored.stream()
                 .filter(id -> !id.furi().qMap().keySet().stream()
                         .allMatch(q -> "typeq".equals(q) || (held.apply(id).isCall() && SIGNATURE.contains(q)))
-                        || (id.furi().hasPoly() && !held.apply(id).isType())
+                        || (id.furi().hasPoly() && !held.apply(id).isType()
+                                && !(held.apply(id).isCall() && (id.furi().hasDom() || id.furi().hasRng())))
                         || !id.furi().p().isOne() || !id.furi().s().isOne() || id.furi().hasMachine() || id.furi().hasHost()
                         || id.furi().hasPattern() || id.furi().hasTemplates() || id.furi().hasBranches()
                         || id.furi().path().contains("::")

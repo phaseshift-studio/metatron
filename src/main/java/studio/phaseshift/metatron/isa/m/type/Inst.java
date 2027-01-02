@@ -1738,7 +1738,9 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                     final Obj value = bound.getOrDefault(name, noobj());
                     if (value.isNoObj()) {
                         if (!row.first().c().isZeroable()) bound.put(name, row.second());
-                    } else if (!value.isObjCall() && !acceptsArgument(row.second(), value))
+                    } else if (value.isObjCall() ? !definition.isBlocking()
+                            && !admitsRange(row.second().asType().vidOrTid(), value.asCall())
+                            : !acceptsArgument(row.second(), value))
                         bound.put(name, fail("%s is not a %s (%s)", value, row.second(), name));
                 });
                 return rec(bound);
@@ -1773,8 +1775,10 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                 for (long t = 0; t < min[i] + extra; t++) {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
-                        laid.add(!slot.isType() || value.isObjCall() || (acceptsDeclarationArgument(definition, slot, value)
-                                && acceptsArgument(type, value)) ? literalArgument(type, value) :
+                        final boolean admitted = !slot.isType() || (value.isObjCall()
+                                ? definition.isBlocking() || admitsRange(type.asType().vidOrTid(), value.asCall())
+                                : acceptsDeclarationArgument(definition, slot, value) && acceptsArgument(type, value));
+                        laid.add(admitted ? literalArgument(type, value) :
                                          fail("%s is not a %s (arg %s)", value, type, laid.size()));
                     } else
                         // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)

@@ -1703,7 +1703,8 @@ public final class QCollection {
                 .preWrite((vid, obj) -> {
                     final fURI vidBig = vid.big();
                     if (!vidBig.equals(vid)) return Machine.write(vidBig, obj);
-                    final fURI address = vidBig.removeQ(DECQ);
+                    final fURI bare = vidBig.removeQ(DECQ);
+                    final fURI address = bare.hasDom() || bare.hasRng() ? Inst.Helper.operationTid(bare) : bare;
                     if (obj.isNoObj()) {
                         // A CLEAR ANSWERS THE DECLARATION IT WITHDREW (lockq, Marko, 2026-11-30). Its first reason, that
                         // a noobj answer was no answer and the layer went on to delete what the declaration was beside,
