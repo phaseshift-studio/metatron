@@ -67,11 +67,11 @@ public abstract class AbstractObjTest extends AbstractMetatronTest {
             Machine.write(address, input);
             final Obj result = Machine.parse("@" + address + "." + operation).apply();
             assertEquals(answer, Space.Helper.detach(result), operation);
-            assertEquals(input.tid(), result.tid(), operation);
+            assertEquals(answer.tid(), result.tid(), operation);
             assertEquals(address, result.vid(), operation);
             final Obj stored = Machine.read(address);
             assertEquals(answer, Space.Helper.detach(stored), operation);
-            assertEquals(input.tid(), stored.tid(), operation);
+            assertEquals(answer.tid(), stored.tid(), operation);
         } finally {
             Machine.write(address, noobj());
         }

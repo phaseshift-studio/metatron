@@ -75,11 +75,15 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
 public class RecTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
+            "{2}[a=>b] % rot(1) % {2}[b=>a]",
+            "{2}[a=>[b=>c]] % deriv([a=>b]) % {2}[b=>c]",
+            "{2}[a=>b] % shuffle([_=>_]) % {2}[a=>b]",
             "[a=>[b=>c]] % rot(1) % [c=>[a=>b]]",
             "[a=>b] % plus([a=>c]) % [a=>{b,c}]",
             "[a=>b] % mult([b=>c]) % [a=>[b=>c]]",
             "[a=>[b=>c]] % deriv([a=>b]) % [b=>c]",
             "[a=>b] % conv() % [b=>a]",
+            "[a=>b] % neg() % [a=>{-1}b]",
             "[a=>b] % zero() % [=>]",
             "[a=>b,c=>d] % hmult([a=>b]) % [a=>b]"
     }, delimiter = '%')
@@ -910,7 +914,7 @@ public class RecTest extends AbstractObjTest {
             Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
             Machine.evaluate("[//1,//2,//3,//4].clstr:topo/tree() +([//4,//5,//6].clstr:topo/clique()) +([//6,//7,//8,//9].clstr:topo/line()).to(x)");
-            checkCodeParseApply(LOG, "*x.conv()", "[//2=>//1,//3=>//1,//4=>{//2,//5,//6},//5=>{//4,//6},//6=>{//4,//5},//7=>//6,//8=>//7,//9=>//8]");
+            checkCodeParseApply(LOG, "*x.conv()", "adj_rec::[//2=>//1,//3=>//1,//4=>{//2,//5,//6},//5=>{//4,//6},//6=>{//4,//5},//7=>//6,//8=>//7,//9=>//8]");
             checkCodeParseApply(LOG, "*x.-<.as(rel::T).count()", "12");
             checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T).conv().sum()"), Machine.evaluate("*x.conv().-<.as(rel::T).sum()"), true);
             checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T)"), Machine.evaluate("*x.conv().conv().-<.as(rel::T)"), true);

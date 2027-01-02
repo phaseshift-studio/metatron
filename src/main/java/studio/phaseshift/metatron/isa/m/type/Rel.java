@@ -289,7 +289,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      */
     // @Override
     default Rel neg() {
-        return this.clone(this.jvm(), this.tid().c(c -> c.inv()), this.vid());
+        return rel(this.jvm(), this.tid().c(c -> c.inv()), this.vid());
     }
 
     /**
@@ -350,11 +350,11 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }*/
 
     public static final class Helper {
-        // A bag of arrows has no single receiver to update. Preserve the computed point of a single arrow.
+        // Only a single relation updates the receiver. Coupling can widen the tail and a derivative can change its type.
         public static Obj result(final Obj lhs, final Obj value) {
             if (!lhs.isRel() || lhs.isNoObj() || !value.isRel() || value.isNoObj() || value == lhs)
                 return value;
-            return lhs.clone(value.relValue(), lhs.tid().p(value.tid().p()), lhs.vid());
+            return lhs.tid().equals(value.tid()) ? lhs.jvm(value.relValue()) : value.vid(lhs.vid());
         }
 
         private Helper() {
@@ -455,7 +455,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final List<Obj> cells = rhs.stream().map(member -> cell(lhs, member.asRel())).filter(cell -> !cell.isNoObj()).toList();
             final List<Obj> product = 1 >= cells.size() ? cells : sum(objs(cells)).stream().toList();
             return 1 == product.size()
-                    ? result(lhs, product.getFirst())
+                    ? result(lhs, product.getFirst().tid(lhs.tid().p(product.getFirst().tid().p())))
                     : objs(product.stream().map(rel -> rel.tid(lhs.tid().p(rel.tid().p()))));
         }
 

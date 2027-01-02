@@ -59,6 +59,7 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
 public class UriTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
+            "{2}<a/b> % rot(1) % {2}<b/a>",
             "<a/b/c> % rot(1) % <c/a/b>",
             "<a/b> % mult(c) % <a/b/c>",
             "<a/b> % conv() % <b/a>",

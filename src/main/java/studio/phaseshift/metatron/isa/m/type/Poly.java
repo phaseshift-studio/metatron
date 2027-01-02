@@ -189,7 +189,8 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          */
         public static Obj normalForm(final Obj obj) {
             if (obj.isLst() && !obj.isNoObj()) {
-                return lst(Lst.Helper.sum(Stream.of(obj.asLst())), obj.tid().one(), null);
+                final Lst sum = lst(Lst.Helper.sum(Stream.of(obj.asLst())));
+                return sum.self(sum.jvm(), obj.tid().one(), null);
             }
             if (!obj.isRec() && !obj.isRel() && !obj.isObjs())
                 return noobj();

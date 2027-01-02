@@ -210,11 +210,13 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     }
 
     default Rec minus(final Rec rhs) {
-        return this.plus(rhs.neg());
+        return this.plus(Space.Helper.detach(rhs).asRec().neg());
     }
 
     default Rec neg() {
-        return this.elements().map(rkv -> rel(rkv.first(), rkv.second().c(C::inv))).collect(new CommonUtil.RecCollector(this.tid(), this.vid()));
+        final Map<Obj, Obj> inverse = new LinkedHashMap<>();
+        this.elements().forEach(entry -> inverse.put(entry.first(), entry.second().c(C::inv)));
+        return this.jvm(inverse);
     }
 
     /**
@@ -1012,7 +1014,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             // The empty list acts before factoring, preserving even a rel value or an empty nested rec.
             if (prefix.isLst() && prefix.lstValue().isEmpty() && prefix.tid().p().isOne())
                 return rec;
-            final Map<List<Obj>, cInt> paths = words(rec);
+            final Map<List<Obj>, cInt> paths = words(rec.p(cInt.ONE()));
             if (!prefix.isLst())
                 return result(rec, factor(consume(paths, prefix)));
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
@@ -1043,7 +1045,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         public static Rec rot(final Rec rec, final long k) {
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
-            words(rec).forEach((word, point) -> {
+            words(rec.p(cInt.ONE())).forEach((word, point) -> {
                 final List<Obj> rotated = new ArrayList<>(word);
                 if (!word.isEmpty())
                     Collections.rotate(rotated, Math.floorMod(k, word.size()));
@@ -1057,7 +1059,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         public static Rec shuffle(final Rec lhs, final Obj rhs) {
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
             final Map<List<Obj>, cInt> right = words(rhs);
-            words(lhs).forEach((u, a) -> right.forEach((v, b) -> {
+            words(lhs.p(cInt.ONE())).forEach((u, a) -> right.forEach((v, b) -> {
                 final cInt point = a.mult(b);
                 if (!point.isZero())
                     IteratorUtil.interleave(u, v, word -> result.merge(word, point, cInt::plus));

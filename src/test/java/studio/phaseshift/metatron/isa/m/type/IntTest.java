@@ -35,6 +35,15 @@ public class IntTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "2 % plus(3) % 5",
+            "{3}2 % plus(3) % {3}5"
+    }, delimiter = '%')
+    public void testAnchoredResult(final String value, final String operation, final String expected) {
+        this.checkAnchoredResult(value, operation, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
             "1.as(str::T)                                                                   % \"1\"",
             "2.as(str::T)                                                                   % \"2\"",
             "1.as(real::T)                                                                  % 1.0",

@@ -88,6 +88,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
+            "{2}(a=>b) % conv() % {2}(b=>a)",
+            "(a=>b) % mult({(b=>c),(d=>e)}) % (a=>c)",
+            "(a=>b) % neg() % {-1}(a=>b)",
+            "(a=>b) % plus((a=>b)) % {2}(a=>b)",
+            "rel[int,str]::(1=>'x') % plus(rel[int,str]::(1=>'y')) % rel[int,{2}str]::(1=>{'x','y'})",
             "(a=>b) % conv() % (b=>a)",
             "(a=>b) % mult((b=>c)) % (a=>c)",
             "(a=>b) % plus((a=>c)) % (a=>{b,c})"

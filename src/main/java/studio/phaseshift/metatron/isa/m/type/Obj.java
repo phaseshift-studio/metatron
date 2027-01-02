@@ -929,6 +929,13 @@ public interface Obj
          */
         public static final ScopedValue<Boolean> SELF_VID = ScopedValue.newInstance();
 
+        // Only a clone of this particular receiver gets its copies back on write. An argument may write
+        // another value, even at the same address, while the instruction runs.
+        public record CountedReceiver(Obj receiver, UnaryOperator<Obj> restore) {
+        }
+
+        public static final ScopedValue<CountedReceiver> COUNTED_RECEIVER = ScopedValue.newInstance();
+
         public static fURI specificTypeId(final Obj obj) {
             return obj.isType() && obj.hasVID() ? obj.vid() : obj.tid();
         }
@@ -1326,6 +1333,10 @@ public interface Obj
         }
 
         public static void objCheckAndSave(final Obj obj) {
+            objCheckAndSave(obj, null);
+        }
+
+        private static void objCheckAndSave(final Obj obj, final Obj source) {
             // A LITERAL NOT YET CONSTRUCTED (?proto) is neither judged nor written: its construction does both (construct)
             if (obj.tid().isProto())
                 return;
@@ -1335,7 +1346,9 @@ public interface Obj
             // to be written at its own vid — writing it back into itself is what a catch-all used to swallow.
             // SELF_VID bound (a client reading a reply): the vid is the far side's address, never a write here
             if (!BootLoader.RO_TEST && !SELF_VID.isBound() && null != obj.vid() && !obj.isType() && !obj.isSpace())
-                Machine.write(obj.vid(), obj);
+                Machine.write(obj.vid(), null != source && COUNTED_RECEIVER.isBound()
+                        && COUNTED_RECEIVER.get().receiver() == source && obj.vid().equals(source.vid())
+                        ? COUNTED_RECEIVER.get().restore().apply(obj) : obj);
         }
 
         public static void objCheckAndSave(final Obj obj, final Object jvm, final fURI tid, final fURI vid) {
@@ -1344,6 +1357,11 @@ public interface Obj
 
         public static void objCheckAndSave(final Obj obj, final Object jvm, final fURI tid, final fURI vid,
                                            final boolean forceSave) {
+            objCheckAndSave(obj, jvm, tid, vid, forceSave, null);
+        }
+
+        private static void objCheckAndSave(final Obj obj, final Object jvm, final fURI tid, final fURI vid,
+                                            final boolean forceSave, final Obj source) {
             final Object oldJVM = obj.jvm();
             final fURI oldTID = obj.tid();
             final fURI oldVID = obj.vid();
@@ -1352,7 +1370,7 @@ public interface Obj
                             !Objects.equals(obj.jvm(), jvm));
             obj.self(jvm, tid, vid);
             try {
-                if (save) Obj.Helper.objCheckAndSave(obj);
+                if (save) objCheckAndSave(obj, source);
             } catch (final MTronException e) {
                 obj.self(oldJVM, oldTID, oldVID);
                 throw e;
@@ -1750,7 +1768,7 @@ public interface Obj
                         tid.isProto() != obj.tid().isProto() || !Objects.equals(vid, obj.vid())) {
                     try {
                         final O clone = (O) obj.clone();
-                        Obj.Helper.objCheckAndSave(clone, jvm, tid, null == vid || vid.isEmpty() ? null : vid);
+                        objCheckAndSave(clone, jvm, tid, null == vid || vid.isEmpty() ? null : vid, false, obj);
                         // a value cast to a sum is narrowed to the term that holds it (objTypeCheck), whose name it keeps
                         return (O) (clone.tid().equals(tid.big()) || T(tid).tid().hasBranches() ? clone :
                                 clone.selfTID(tid));

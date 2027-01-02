@@ -70,6 +70,7 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
 public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
+            "{2}[a,b] % rot(1) % {2}[b,a]",
             "[1,2,3,4] % rot(2) % [3,4,1,2]",
             "lst[int{3}]::[1,2,3] % rot(1) % lst[int{3}]::[3,1,2]",
             "[a,{b,c}] % rot(1) % [{b,c},a]",
@@ -80,6 +81,7 @@ public class LstTest extends AbstractObjTest {
             "[a,b] % neg() % [{-1}a,b]",
             "[a,b] % deriv([a]) % [b]",
             "[a,b] % hmult([a,c]) % [noobj]",
+            "[a,b] % pow(0) % [,]",
             "[a,b] % pow(2) % [a,b,a,b]",
             "[a,b] % zero() % [noobj]",
             "[a,b] % one() % [,]"

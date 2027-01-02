@@ -837,11 +837,24 @@ public interface Processor extends Component {
                 clhs = Obj.Helper.oneCopy(clhs);
                 modulateC = true;
             }
-            final Obj rhs = applyFunction(clhs, cinst, original, isMonadicInst);
             final cInt cc = cinst.c();
+            final Obj rhs;
+            if (modulateC && null != clhs.vid()) {
+                final Obj receiver = clhs;
+                final Inst resolved = cinst;
+                // jvm() saves the result before invoke returns. Restore the same copies on both paths.
+                rhs = ScopedValue.where(Obj.Helper.COUNTED_RECEIVER,
+                                new Obj.Helper.CountedReceiver(receiver, value -> restoreCopies(lhs, value, cc)))
+                        .call(() -> applyFunction(receiver, resolved, original, isMonadicInst));
+            } else
+                rhs = applyFunction(clhs, cinst, original, isMonadicInst);
             if (!modulateC && rhs instanceof LazyObjs && cc.isOne()) return rhs;
             if (!modulateC)
                 return rhs.c(c -> c.mult(cc));
+            return restoreCopies(lhs, rhs, cc);
+        }
+
+        private static Obj restoreCopies(final Obj lhs, final Obj rhs, final cInt cc) {
             // THE LHS'S MULTIPLICITY GOES BACK ON THE ANSWER AS THE LHS HELD IT (Marko, 2026-11-11: a value is
             // {point}value{span}, its span curled up). The lhs was compressed to one copy, so its point multiplies the
             // answer's, with the inst's, and a value's span multiplies the answer's span: {3}5{3}.plus(1) is {3}6{3}, as it

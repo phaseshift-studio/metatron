@@ -1706,7 +1706,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the lhs bag of rels, the zero included")
                         .rng(REL_TID.any(), "the difference, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to subtract")
-                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg))))))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Space.Helper::detach).map(Obj::asRel).map(Rel::neg))))))
                         .law(Law.pure)
                         .form(Inst.Form.gather)
                         .create(),
@@ -1717,19 +1717,11 @@ public final class mInsts {
                         .argLst(T(REL_TID.maybeSome()), "the rel or rels to compose with")
                         .body((lhs, inst) -> {
                             if (lhs.asRel().isZero()) return lhs.asRel().c(cInt.ZERO());
-                            if (inst.arg(0).isObjs()) {
-                                return objs(
-                                        inst.arg(0).stream().map(Obj::<Rel>as).map(rhs -> {
-                                            if (rhs.isZero()) return rhs.c(cInt.ZERO());
-                                            if (lhs.asRel().isOne()) return rhs;
-                                            else if (rhs.isOne()) return lhs;
-                                            return lhs.asRel().mult(rhs);
-                                        }));
-                            } else {
-                                if (lhs.asRel().isOne()) return Rel.Helper.result(lhs, inst.arg(0));
-                                else if (inst.arg(0).asRel().isOne()) return lhs;
-                                return Rel.Helper.result(lhs, lhs.asRel().mult(inst.arg(0).asRel()));
-                            }
+                            final Obj rhs = inst.arg(0);
+                            final Obj product = rhs.isObjs()
+                                    ? objs(rhs.stream().map(member -> lhs.asRel().mult(member.asRel())))
+                                    : lhs.asRel().mult(rhs.asRel());
+                            return Rel.Helper.result(lhs, product);
                         })
                         .law(Law.absorbing, Law.pure)
                         .create(),
@@ -1886,7 +1878,7 @@ public final class mInsts {
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a zero")
                         .rng(REL_TID, "the zero")
                         .argLst()
-                        .body((lhs, _) -> lhs.isNoObj() ? lhs.asRel().zero() : lhs.jvm(lhs.asRel().zero().jvm()))
+                        .body((lhs, _) -> lhs.asRel().zero())
                         .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create()));
     }
