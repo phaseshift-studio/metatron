@@ -116,7 +116,7 @@ positive::T.isa(type[int]::T).vid()
 
 # Rel Poly Bracket
 
-A chained relation nests to the right. In `a=>(b=>c)`, the second component
+A chained relation nests to the right. In `a=>b=>c`, the second component
 of the outer relation is itself a relation. The bracket `rel[A,B,C]` lists
 the types of the three vertices in traversal order.
 
@@ -187,8 +187,8 @@ The first reaches the reading `19.2` through a Boolean and a byte sequence.
 The second reaches it through a single URI.
 
 ```mtron_pre
-rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(true=>(0x1cf5=>19.2))))
-rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(sensor/7=>19.2)))
+rel[int,str,{bool;bytes,uri},real]::(7=>'temperature'=>true=>0x1cf5=>19.2)
+rel[int,str,{bool;bytes,uri},real]::(7=>'temperature'=>sensor/7=>19.2)
 ```
 
 In `0x1cf5`, each pair of hexadecimal digits encodes one byte. The two bytes
@@ -196,7 +196,7 @@ In `0x1cf5`, each pair of hexadecimal digits encodes one byte. The two bytes
 skipping that vertex leaves the product `bool;bytes` incomplete.
 
 ```mtron_pre
-[ERROR] rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(true=>19.2)))
+[ERROR] rel[int,str,{bool;bytes,uri},real]::(7=>'temperature'=>true=>19.2)
 ```
 
 ## Point and span
@@ -208,8 +208,8 @@ In mtron, the point `{2}str` places two strings at one vertex. The span `str{2}`
 one string at each of two successive vertices.
 
 ```mtron_pre
-rel[int,{2}str,bool]::(1=>({'a','b'}=>true))
-rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
+rel[int,{2}str,bool]::(1=>{'a','b'}=>true)
+rel[int,str{2},bool]::(1=>'a'=>'b'=>true)
 ```
 
 ## Path topology
@@ -220,7 +220,7 @@ An optional relay gives a direct path and a detour, $A(1+B)C=AC+ABC$.
 
 ```mtron_pre
 rel[int,uri{?},real]::(7=>19.2)
-rel[int,uri{?},real]::(7=>(a=>19.2))
+rel[int,uri{?},real]::(7=>a=>19.2)
 ```
 
 | Bracket | Intermediate vertices | Path structure |
@@ -258,10 +258,10 @@ offers another exit to $C$. Subscripts distinguish positions of the same type.
 ```
 
 ```mtron_pre
-rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>19.2))))
-rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>(d=>(e=>(f=>19.2)))))))
-[ERROR] rel[int,uri{3,6},real]::(7=>(a=>(b=>19.2)))
-[HIDDEN][ERROR] rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>(d=>(e=>(f=>(g=>19.2))))))))
+rel[int,uri{3,6},real]::(7=>a=>b=>c=>19.2)
+rel[int,uri{3,6},real]::(7=>a=>b=>c=>d=>e=>f=>19.2)
+[ERROR] rel[int,uri{3,6},real]::(7=>a=>b=>19.2)
+[HIDDEN][ERROR] rel[int,uri{3,6},real]::(7=>a=>b=>c=>d=>e=>f=>g=>19.2)
 ```
 
 A finite directed acyclic graph bounds the length of every path. An unbounded
@@ -272,7 +272,7 @@ distinguishes `{*}` from `{+}`.
 ```mtron_pre
 rel[int,uri{*},real]::(7=>19.2)
 [ERROR] rel[int,uri{+},real]::(7=>19.2)
-rel[int,uri{+},real]::(7=>(a=>19.2))
+rel[int,uri{+},real]::(7=>a=>19.2)
 ```
 
 A repeated choice varies the path without changing its length. With three
@@ -280,7 +280,7 @@ positions and two distinct labels per position, $(B+D)^3$ yields eight words.
 For example, the middle vertex below is a string between two URIs.
 
 ```mtron_pre
-rel[int,{uri,str}{3},real]::(7=>(a=>('b'=>(c=>19.2))))
+rel[int,{uri,str}{3},real]::(7=>a=>'b'=>c=>19.2)
 ```
 
 ## Constructing a path
@@ -343,9 +343,9 @@ $$
 In mtron, the negative span runs the converse of `reassoc()`.
 
 ```mtron_pre
-(a=>(b=>{c,d})).-<
-(a=>(b=>{c,d})).reassoc()
-(a=>(b=>{c,d})).reassoc().-<.{-1}reassoc()
+(a=>b=>{c,d}).-<
+(a=>b=>{c,d}).reassoc()
+(a=>b=>{c,d}).reassoc().-<.{-1}reassoc()
 ```
 
 The common prefix $AB^3$ puts the four-way choice three rotations away.
@@ -353,7 +353,7 @@ The first expression below records the factored relation. The second
 recovers all four paths.
 
 ```mtron_pre
-routes -> (a=>(b=>(b=>(b=>{c,(b=>c),(b=>(b=>c)),(b=>(b=>(b=>c)))}))))
+routes -> (a=>b=>b=>b=>{c,b=>c,b=>b=>c,b=>b=>b=>c})
 *routes.{3}reassoc().-<.{-3}reassoc()
 ```
 
