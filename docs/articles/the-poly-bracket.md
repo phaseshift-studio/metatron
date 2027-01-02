@@ -23,6 +23,25 @@ Here $U$ is the set of [functional URIs](functional-uri.html) (fURIs). The first
 The set $J$ comprises the objects of the language implementing the virtual machine.
 The representation $j \in J$ connects the abstract machine to the physical processor that executes its instructions.
 
+<aside class="margin-footnote">
+
+Even the number $1$ has a specification for how it comes into existence.
+
+```mtron_pre
+<1>?int<=#{?}(){1}
+10.<1>?int<=#{?}(){1}
+```
+
+The first `1` names the instruction. The last `1` is its body. Between them,
+`int<=#{?}` declares an integer result for zero or one incoming obj of any
+type. The empty parentheses declare that the instruction takes no arguments.
+
+Two details account for the two results. The domain coefficient `{?}` allows
+the first expression to start with nothing. The constant body allows the
+second to start with $10$ and still yield $1$.
+
+</aside>
+
 This article concerns the **poly bracket** of the `tid`. Its interpretation depends on
 a distinction between two kinds of `obj`.
 
