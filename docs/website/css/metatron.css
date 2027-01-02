@@ -1469,13 +1469,6 @@ body {
     margin-right: 6px;
 }
 
-/* ── Word-wrap source/literal blocks ─────────────────────────────────
-   Bootstrap sets `pre { overflow: auto }` but never touches white-space,
-   so `pre` keeps the UA default `white-space: pre` and any line wider than
-   the column becomes a horizontal scrollbar instead of wrapping. Wrap
-   instead — the same policy @media print and .pdf-export-mode already
-   apply. `overflow-wrap: break-word` keeps an unbroken token (a long uri
-   or quoted string) from re-introducing the scrollbar. */
 pre {
     margin-top: 1em;
 }
@@ -1487,9 +1480,28 @@ pre > code {
     word-wrap: break-word; /* legacy alias */
 }
 
+/* Keep source lines intact on screen. Highlight.js and the copy plugin
+   both set overflow, so make the pre the only horizontal scroll container.
+   Inline mtron references and printed pages still flow with the text. */
+@media screen {
+    main pre:not(.mtron-inline):has(> code) {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: var(--collection, var(--mred)) transparent;
+    }
+
+    main pre:not(.mtron-inline) > code:not(.pdf-export-mode *) {
+        white-space: pre !important;
+        overflow: visible !important;
+        overflow-wrap: normal;
+    }
+}
+
 /* Let long results shrink when the browser sizes Quick Start's [TABLE]
    columns. Leave room for the short URI paths in the waves example. */
 #sec-quick-start ~ table.tableblock td:nth-child(3) pre > code {
+    white-space: pre-wrap !important;
     overflow-wrap: anywhere;
     min-inline-size: 10.5ch;
 }
@@ -1500,8 +1512,7 @@ pre > code {
     max-inline-size: 100%;
 }
 
-/* Opt-out for ASCII diagrams (arrow/box art relies on column alignment):
-   mark the block `role=nowrap` in the .adoc to restore scrolling. */
+/* Preserve explicit nowrap roles on diagrams and table inputs. */
 .nowrap pre,
 .nowrap pre > code,
 pre.nowrap,
@@ -1511,26 +1522,9 @@ pre.nowrap > code {
     word-wrap: normal;
 }
 
-/* ── Markdown / article code listings: no wrap, thin scrollbar ───
-   The docs pipeline's ```mtron_pre``` / ```mtron``` fences (and any other code
-   fence inside a skill's `.markdown-body` or an article's `.article-body`) are
-   terminal listings — long mtron expressions and even wider results. They must
-   keep their column alignment and read horizontally, not reflow at the page
-   edge, so the site's `pre` wrap policy is scoped back to `pre` for the two
-   prose bodies and the `<pre>` is the one scroll container. The copy plugin
-   sets `overflow: hidden` on the `<pre>` (`.hljs-copy-wrapper`) and `.hljs`
-   gives the `<code>` its own hidden scrollbar; both are undone here. A block
-   whose lines fit the page shows no scrollbar at all (`overflow-x: auto`), and
-   the thin scrollbar is painted only while the pointer is over the block. */
+/* Markdown and article listings use the framed transcript style. */
 .markdown-body pre,
 .article-body pre {
-    white-space: pre !important;
-    overflow-wrap: normal;
-    word-wrap: normal;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent; /* visible only on :hover */
     /* a transcript is the machine's screen: the site's panel black behind it and a hairline of the brand
        crimson around it, the surface the landing cards and the instset cards already use */
     background: var(--secondarycolor);
@@ -1539,37 +1533,24 @@ pre.nowrap > code {
     padding: 0.5rem; /* tight: a transcript's width is for its lines */
 }
 
-.markdown-body pre > code,
-.article-body pre > code {
-    white-space: pre !important;
-    overflow-wrap: normal;
-    word-wrap: normal;
-    overflow: visible !important;
-}
-
 /* The copy plugin hides its button by translateX-ing it off the right edge
    (`.hljs-copy-container[data-autohide="true"]`); that off-screen box is part
    of the `<pre>`'s scrollable overflow, so every block looked wider than the
    page and `overflow-x: auto` painted a scrollbar on all of them. Hide it in
    place (fade) instead so the scrollbar reflects the code's own width. */
-.markdown-body .hljs-copy-container[data-autohide="true"],
-.article-body .hljs-copy-container[data-autohide="true"] {
+main .hljs-copy-wrapper .hljs-copy-container[data-autohide="true"] {
     transform: none;
     opacity: 0;
     transition: opacity 200ms ease-out;
 }
 
-.markdown-body .hljs-copy-wrapper:hover .hljs-copy-container,
-.markdown-body .hljs-copy-wrapper:focus-within .hljs-copy-container,
-.article-body .hljs-copy-wrapper:hover .hljs-copy-container,
-.article-body .hljs-copy-wrapper:focus-within .hljs-copy-container {
-    transform: none;
+main .hljs-copy-wrapper:is(:hover, :focus-within) .hljs-copy-container[data-autohide="true"] {
     opacity: 1;
 }
 
-.markdown-body pre:hover,
-.article-body pre:hover {
-    scrollbar-color: var(--collection, var(--mred)) transparent;
+.markdown-body pre:not(:hover),
+.article-body pre:not(:hover) {
+    scrollbar-color: transparent transparent;
 }
 
 .markdown-body pre::-webkit-scrollbar,

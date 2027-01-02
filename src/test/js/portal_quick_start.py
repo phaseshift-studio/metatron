@@ -10,14 +10,27 @@ start = (SITE / "start.html").read_text()
 heading = re.search(r'<h2 id="sec-quick-start".*?</h2>', start, re.S)[0]
 tables = re.findall(r'<table class="tableblock .*?</table>', start, re.S)
 assert len(tables) >= 3
+listing = next(block for block in re.findall(r'<pre\b.*?</pre>', start, re.S)
+               if 'int{+}::T.explain()&gt;&gt;format' in block)
 page = f"""<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="{SITE.as_uri()}/css/bootstrap.min.css">
 <link rel="stylesheet" href="{SITE.as_uri()}/css/metatron.css">
 <script src="{SITE.as_uri()}/highlight/highlight.min.js"></script>
 <script src="{SITE.as_uri()}/highlight/languages/mtron.min.js"></script>
-<body><main style="width: 976px">{heading}{''.join(tables[:3])}</main>
+<body><main style="width: 976px">{heading}{''.join(tables[:3])}
+<div id="examples" style="width: 36rem">{listing}<pre><code class="language-mtron">1+2</code></pre></div>
+</main>
 <script>
 document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+const examples = document.querySelector('#examples');
+const [long, short] = examples.querySelectorAll('pre');
+const code = long.querySelector('code');
+if (getComputedStyle(code).whiteSpace !== 'pre' || getComputedStyle(long).overflowX !== 'auto')
+    throw Error('long expression wrapped or clipped');
+long.scrollLeft = long.scrollWidth;
+if (!long.scrollLeft || examples.scrollWidth > examples.clientWidth)
+    throw Error('the code block must scroll independently');
+if (short.scrollWidth !== short.clientWidth) throw Error('short listing overflow');
 for (const table of document.querySelectorAll('table')) {{
     if (table.rows[0].cells[3].offsetWidth < table.offsetWidth / 4)
         throw Error('cramped description');
