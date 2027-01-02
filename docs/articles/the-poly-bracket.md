@@ -90,11 +90,13 @@ In mtron, all three have the same list operations. Only the bracket changes.
 | Triple with two slots of the same type | $A \times B^2$ | `lst[A,B{2}]::T` |
 
 In mtron, the span `str{2}` repeats the slot specification. The two strings may differ.
+The last triple supplies a Boolean where the second string is required.
 
 ```mtron_pre
 lst[int,str]::[1,'a']
 lst[int,str,str]::[1,'a','b']
 lst[int,str{2}]::[1,'a','b']
+[ERROR] lst[int,str{2}]::[1,'a',false]
 ```
 
 ## Variable arguments
@@ -116,6 +118,17 @@ each change of type marks the start of another run.
 lst[int,str{*},bool]::[1,true]
 lst[int,str{*},bool]::[1,'a','b',true]
 lst[int{+},str{+},bool{+}]::[1,2,'a','b',true,false]
+```
+
+The first row supplies one value per run. The next two rows differ only in the lower
+bound on strings. The last row permits zero Booleans, but the trailing integer
+cannot rejoin the initial run after a string has intervened.
+
+```mtron_pre
+lst[int{+},str{+},bool{+}]::[1,'a',false]
+[ERROR] lst[int{+},str{+},bool{+}]::[1,false,true]
+lst[int{+},str{*},bool{+}]::[1,false,true]
+[ERROR] lst[int{+},str{+},bool{*}]::[1,'a',7]
 ```
 
 Two optional slots admit four shapes, $\epsilon + A + B + AB$, where $\epsilon$ is
