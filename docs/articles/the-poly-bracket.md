@@ -369,15 +369,20 @@ $$
 (I+R)^4 \longmapsto (1+x)^4 = 1+4x+6x^2+4x^3+x^4.
 $$
 
-In mtron, the running count starts at zero. At each slot, `id()` leaves the count
-unchanged for an integer and `plus(1)` increments it for a real.
+Starting with the empty list, each branch appends either the integer `1` or
+the real `2.5`. Four repetitions produce one list for each word of $(I+R)^4$.
+The bracket checks each list. Within each list, `>>` exposes the slots and
+`count()` counts the reals.
 
 ```mtron_pre
-0.{4}{id(),plus(1)}
+[,].{4}{mult([1]),mult([2.5])}.    /
+  as(lst[{int,real}{4}|]::T).      /
+  map(>>.?real{+}::T.count()).order()
 ```
 
-In `{6}2`, the value counts reals and the point counts words. The span of four
-on the branch produces row four of Pascal's Triangle.
+The ordered list has five slots. In `{6}2`, the value counts reals in a word
+and the point counts words with that value. The span on the branch determines
+the row of Pascal's Triangle. The points of the result give its coefficients.
 
 # Rec Poly Bracket
 
