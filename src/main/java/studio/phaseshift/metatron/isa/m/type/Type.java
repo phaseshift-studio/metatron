@@ -1238,12 +1238,18 @@ public interface Type extends Obj {
          * Binding, a variable entry's run must hold the one type its variable binds ({@link #claim}).
          */
         private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts) {
+            return run(values, entry, starts, false);
+        }
+
+        private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts, final boolean path) {
             final cInt span = entry.tid().s();
             if (entry.isType() && entry.tid().hasBranches()) {
-                final List<fURI> terms = fURI.Singleton.polyAlternatives(entry.tid());
-                if (!terms.isEmpty())
-                    return runAlternatives(values, terms.stream().map(term -> T(term.s(term.p()).p(term.s().mult(entry.tid().p())))).toList(),
-                                           span, starts);
+                final List<List<fURI>> terms = fURI.Singleton.polyAlternatives(entry.tid());
+                if (!terms.isEmpty()) {
+                    final List<List<Type>> choices = terms.stream().map(sequence -> sequence.stream()
+                            .map(term -> T(term.s(term.p()).p(term.s().mult(entry.tid().p())))).toList()).toList();
+                    return runAlternatives(values, choices, span, starts, path);
+                }
             }
             final Obj slot = entry.tid(entry.tid().s(null)); // one index of the run: the entry without its span
             final long least = Math.max(0L, null == span.min() ? 0L : span.min());
@@ -1253,14 +1259,15 @@ public interface Type extends Obj {
                 final int start = from.index();
                 if (null == span.max() || span.max() >= least) {
                     int end = start;
-                    while (end < values.size() && (null == span.max() || end - start < span.max()) && fills(values.get(end), slot))
+                    while (end < values.size() && (null == span.max() || end - start < span.max()) &&
+                            (path ? values.get(end).test(slot) : fills(values.get(end), slot)))
                         end++;
                     for (int k = end - start; k >= least; k--) // longest first: an earlier entry claims as much as it can
                         claim(next, from, values, start, start + k, variable);
                 }
-                if (start < values.size() && !values.get(start).tid().s().isOne() && values.get(start).test(entry))
+                if (!path && start < values.size() && !values.get(start).tid().s().isOne() && values.get(start).test(entry))
                     claim(next, from, values, start, start + 1, variable);
-                if (start == values.size() && entry.c().isZeroable())
+                if ((path || start == values.size()) && entry.c().isZeroable())
                     next.add(from);
             }
             return new ArrayList<>(next);
@@ -1271,8 +1278,8 @@ public interface Type extends Obj {
          * the next entry starts after one integer or two reals. An empty run can leave the same starts
          * reachable indefinitely, so stop when another repetition cannot change them.
          */
-        private static List<Reach> runAlternatives(final List<? extends Obj> values, final List<Type> alternatives,
-                                                   final cInt span, final List<Reach> starts) {
+        private static List<Reach> runAlternatives(final List<? extends Obj> values, final List<List<Type>> alternatives,
+                                                   final cInt span, final List<Reach> starts, final boolean path) {
             final long least = Math.max(0L, null == span.min() ? 0L : span.min());
             final Set<Reach> ends = new LinkedHashSet<>();
             List<Reach> current = starts;
@@ -1280,8 +1287,14 @@ public interface Type extends Obj {
                 if (n >= least) ends.addAll(current);
                 if (null != span.max() && n >= span.max()) break;
                 final Set<Reach> next = new LinkedHashSet<>();
-                for (final Type alternative : alternatives)
-                    next.addAll(run(values, alternative, current));
+                for (final List<Type> sequence : alternatives) {
+                    List<Reach> reached = current;
+                    for (final Type factor : sequence) {
+                        reached = run(values, factor, reached, path);
+                        if (reached.isEmpty()) break;
+                    }
+                    next.addAll(reached);
+                }
                 if (next.size() == current.size() && next.containsAll(current)) {
                     ends.addAll(next);
                     break;
@@ -1341,35 +1354,18 @@ public interface Type extends Obj {
          * through {@link Obj#p} ({@link Obj.Helper#oneCopy}) is written at the rel's vid, and a type check writes nothing.
          */
         public static boolean testPaths(final Rel rel, final Type pathedRel) {
-            return pathTested(rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1()), pathedRel.relPaths());
-        }
-
-        /**
-         * The traversal behind {@link #testPaths}: a rel's {@code first} is at the next vertex and its {@code second} is the
-         * rest of the path, while an ordinary obj closes the path at a vertex after which every entry admits zero. A
-         * vertex entry is a run of vertices, each holding the value at its point coefficient ({@link Type#relPaths()}), so
-         * {@code rel[int,person{2}]} is {@code int=>person=>person} and {@code rel[int,{2}person]} two people at one
-         * vertex. A vertex whose run or point coefficient admits zero may be skipped.
-         */
-        private static boolean pathTested(final Obj chain, final List<Type> vertices) {
-            if (vertices.isEmpty())
-                return false;
-            final Type vertex = vertices.getFirst();
-            final List<Type> rest = vertices.subList(1, vertices.size());
-            if (vertex.c().isZeroable() && pathTested(chain, rest))
-                return true;
-            final cInt run = vertex.tid().s();
-            if (null != run.max() && run.max() < 1)
-                return false;
-            // one vertex of the run, at its point coefficient, and the run that is left behind it
-            final Obj one = vertex.tid(vertex.tid().s(null));
-            final Type left = vertex.tid(vertex.tid().s(cInt.of(Math.max(0L, null == run.min() ? 0L : run.min() - 1),
-                    null == run.max() ? null : run.max() - 1))).asType();
-            final List<Type> after = new ArrayList<>(List.of(left));
-            after.addAll(rest);
-            return chain.isRel()
-                    ? chain.asRel().first().test(one) && pathTested(chain.asRel().second(), after)
-                    : chain.test(one) && after.stream().allMatch(next -> next.c().isZeroable());
+            Obj chain = rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1());
+            final List<Obj> vertices = new ArrayList<>();
+            while (chain.isRel()) {
+                vertices.add(chain.asRel().first());
+                chain = chain.asRel().second();
+            }
+            vertices.add(chain);
+            // Unlike a list, a path may omit an optional interior vertex and must reach the end.
+            List<Reach> reached = List.of(new Reach(0, null));
+            for (final Type entry : pathedRel.relPaths())
+                reached = run(vertices, entry, reached, true);
+            return reached.contains(new Reach(vertices.size(), null));
         }
 
         /**
@@ -1385,7 +1381,8 @@ public interface Type extends Obj {
             if (type.isPathed()) {
                 final List<Type> path = type.relPaths();
                 final String first = type.tid().poly().getFirst().trim();
-                if (path.size() < 2)
+                if (path.size() < 2 && (path.isEmpty() || fURI.Singleton.polyAlternatives(path.getFirst().tid()).stream()
+                        .noneMatch(sequence -> sequence.size() >= 2)))
                     throw MTronException.of(
                             "rel[%s] is not a path: a rel poly names the vertices of a chain of at least one hop, so it takes at least two vertices (rel[%s,%s])",
                             first, first, first);

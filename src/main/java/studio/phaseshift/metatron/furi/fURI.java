@@ -3525,20 +3525,23 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A poly slot such as {@code {int,real{2}}} holds alternatives with their own coefficients.
-         * Read each as written, before branch expansion combines its point with the enclosing point.
+         * A poly branch chooses one sequence per repetition. In {@code {int,real;bool}} the second
+         * choice consumes two positions. Keep the coefficients of each factor until its slot is read.
          */
-        public static List<fURI> polyAlternatives(final fURI slot) {
+        public static List<List<fURI>> polyAlternatives(final fURI slot) {
             if (slot.path().isEmpty()) return List.of();
             final String name = slot.path().getLast();
-            if (!name.startsWith("{") || name.indexOf('{', 1) < 0 || Helper.closingBrace(name, 0) != name.length() - 1)
+            if (!name.startsWith("{") || (name.indexOf('{', 1) < 0 && name.indexOf(';') < 0) ||
+                    Helper.closingBrace(name, 0) != name.length() - 1)
                 return List.of();
             final List<String> prefix = slot.path().subList(0, slot.path().size() - 1);
-            return splitBranchElements(name.substring(1, name.length() - 1)).stream().map(text -> {
-                final fURI term = f(text.trim());
-                if (prefix.isEmpty()) return term;
-                return slot.path(Stream.concat(prefix.stream(), term.path().stream()).toList()).s(term.s()).p(term.p());
-            }).toList();
+            return splitBranchElements(name.substring(1, name.length() - 1)).stream().map(choice ->
+                    splitBranchElements(choice, ';').stream().map(text -> {
+                        if (text.isBlank()) throw MTronException.of("empty factor in poly branch %s", name);
+                        final fURI term = f(text.trim());
+                        if (prefix.isEmpty() || term.isAbsolute()) return term;
+                        return slot.path(Stream.concat(prefix.stream(), term.path().stream()).toList()).s(term.s()).p(term.p());
+                    }).toList()).toList();
         }
 
         /** The final slot written by the closed poly bracket {@code |]}. */
@@ -4042,6 +4045,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     Helper.closingBrace(segment, 0) != segment.length() - 1)
                 return List.of(segment);
             final List<String> elements = splitBranchElements(segment.substring(1, segment.length() - 1));
+            // A single sequence still needs its braces. In {int;str}{2} the span covers both factors.
+            if (segment.indexOf(';') >= 0 && elements.stream().anyMatch(element -> splitBranchElements(element, ';').size() > 1))
+                return List.of(segment);
             final List<String> relative =
                     elements.stream().map(element -> element.startsWith("/") ? element.substring(1) : element).toList();
             final boolean absolute = leading &&
@@ -4057,6 +4063,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * element, so {@code a[x,y],{b,c}/d} is two elements.
          */
         private static List<String> splitBranchElements(final String inner) {
+            return splitBranchElements(inner, ',');
+        }
+
+        private static List<String> splitBranchElements(final String inner, final char separator) {
             final List<String> elements = new ArrayList<>();
             int depth = 0;
             final StringBuilder sb = new StringBuilder();
@@ -4064,7 +4074,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final char ch = inner.charAt(i);
                 if ('{' == ch || '[' == ch) depth++;
                 else if ('}' == ch || ']' == ch) depth = Math.max(0, depth - 1);
-                if (',' == ch && 0 == depth) {
+                if (separator == ch && 0 == depth) {
                     elements.add(sb.toString());
                     sb.setLength(0);
                 } else sb.append(ch);

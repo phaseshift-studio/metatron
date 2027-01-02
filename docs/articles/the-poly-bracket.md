@@ -57,6 +57,7 @@ outcomes. The terms $ABC$ and $ACB$ remain distinct whenever order matters.
 | $A$ | `A` | One atom |
 | $AB$ | `A,B` | $A$ followed by $B$ |
 | $A+B$ | `{A,B}` | A choice of $A$ or $B$ |
+| $A+BC$ | `{A,B;C}` | A choice of $A$ or the sequence $BC$ |
 | $2A$ | `{2}A` | A point of two at one position |
 | $A^3$ | `A{3}` | A span of three positions |
 | $A(B+C)^2$ | `A,{B,C}{2}` | Two choices in succession after $A$ |
@@ -133,6 +134,15 @@ $$
 ```mtron_pre
 rel[A,B,C,F,G]::(a=>(b=>(c=>(f=>g))))
 rel[A,B,D,E,F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
+```
+
+The factored bracket describes both paths. Inside a branch, a comma separates
+alternatives and a semicolon joins successive vertices of one alternative.
+Thus `{C,D;E}` consumes one vertex on the upper path and two on the lower.
+
+```mtron_pre
+rel[A,B,{C,D;E},F,G]::(a=>(b=>(c=>(f=>g))))
+rel[A,B,{C,D;E},F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
 ```
 
 ## Point and span
@@ -252,6 +262,15 @@ lst[{int,real}{2}]::[4.5,3]
 lst[{int,real{2}}]::[3]
 [ERROR] lst[{int,real}{2}]::[3]
 [ERROR] lst[{int,real{2}}]::[4.5,3]
+```
+
+A span on a branch repeats a whole choice. In $(IS+RB)^2$, each pair consists
+of an integer and a string or a real and a Boolean. The second list breaks
+the first pair by placing a Boolean after the integer.
+
+```mtron_pre
+lst[{int;str,real;bool}{2}|]::[1,'a',2.5,true]
+[ERROR] lst[{int;str,real;bool}{2}|]::[1,true,2.5,'a']
 ```
 
 ## Open and closed lists

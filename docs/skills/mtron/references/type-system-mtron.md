@@ -792,6 +792,11 @@ a path the value is a chain, so a zero-admitting VERTEX is one the chain omits â
 `1=>'tally'` (the middle vertex skipped) while `rel[int,{+}wayfarer,str]` does not. A present value must still be the
 entry's type at both: `{?}` is zero-or-one, not "anything when present".
 
+**Sequences within a choice.** In a list or relation bracket, `{A,B;C}` matches either
+one `A` or a `B` followed by a `C`. A span after the branch repeats the whole choice.
+For example, `lst[{int;str}{+}|]` requires one or more integerâ€“string pairs.
+In `rel[int,{str,real;bool},uri]` either path ends at a URI.
+
 **A bracket entry's SUFFIX coefficient is its span: how many positions in a row.** An entry is `{mass}type{span}`, so
 `lst[int{4}]` is four int positions, `lst[{2}int{3}]` three positions that each hold two ints, and
 `lst[int{?},str{2}]` an optional int then two strs. Runs add up along the list: `lst[int{2},int,int]` is

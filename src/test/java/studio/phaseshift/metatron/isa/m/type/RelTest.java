@@ -1849,6 +1849,13 @@ public class RelTest extends AbstractObjTest {
     /// computes a poly from the value.
     @ParameterizedTest
     @CsvSource(value = {
+            "rel[int,{real;{?}bool},uri]::(1=>(2.5=>x)) % rel[int,{real;{?}bool},uri]::(1=>(2.5=>x))",
+            "rel[{int;str}{2}]::(1=>('a'=>(2=>'b'))) % rel[{int;str}{2}]::(1=>('a'=>(2=>'b')))",
+            "rel[{int;str,real;bool}]::(1=>'a') % rel[{int;str,real;bool}]::(1=>'a')",
+            "rel[int,{str,real;bool},uri]::(1=>(2.5=>(true=>(x=>y)))) % <ERROR>",
+            "rel[int,{str,real;bool},uri]::(1=>(2.5=>x)) % <ERROR>",
+            "rel[int,{str,real;bool},uri]::(1=>(2.5=>(true=>x))) % rel[int,{str,real;bool},uri]::(1=>(2.5=>(true=>x)))",
+            "rel[int,{str,real;bool},uri]::(1=>('a'=>x)) % rel[int,{str,real;bool},uri]::(1=>('a'=>x))",
             // TWO vertices: one hop
             "rel[A,B]::(a=>b)                                    % rel[A,B]::(a=>b)",
             "rel[int,str]::(1=>'tally')                         % rel[int,str]::(1=>'tally')",
